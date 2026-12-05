@@ -1,33 +1,8 @@
-# AGENTS.md – Hinweise für die Arbeit an IoTools
+# AGENTS.md – pdf-layout
 
-Diese Datei ist das gemeinsame Gedächtnis für Sessions mit KI-Agenten (Claude Code u. a.), auf jedem Rechner.
-Wichtige Erkenntnisse, Entscheidungen und offene Punkte gehören **hierher (ins Repo)**,
-nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
-
-## Sprache und Stil
-- Kommunikation, Kommentare im Code und Commit-Messages auf **Deutsch**
-  (Schweizer Schreibweise: «ss» statt «ß», Anführungszeichen «…»).
-- Commit-Messages kurz, Stil «Bereich: was geändert», z. B. `Export «Wie Quelle»: …`.
-
-## Git und Deployment
-- Direkt auf `main` committen, kein Branch, kein PR.
-- **Nicht nach jedem Commit pushen**: Änderungen erst lokal sammeln und bereinigen,
-  dann alles miteinander pushen, wenn der User dazu auffordert (jeder Push wird deployed).
-- **Jeder Push auf `main` wird sofort deployed**: GitHub Pages (Ablauf «pages build and deployment»,
-  ohne eigenen Workflow im Repo) → https://guetzli.github.io/IoTools/
-- Pages lässt die Seite bis 10 Minuten im Browser zwischenspeichern: nach dem Deploy mit Ctrl+F5 neu laden.
-- Das Repo ist **öffentlich**: keine persönlichen Daten, Secrets oder privaten Dateien committen.
-
-## Private Notizen (git-crypt)
-- Alles, was nicht öffentlich sein muss (lokale Pfade, Testdateien, rechnerspezifische Details), steht in
-  **`.secrets/NOTIZEN.md`**. Zu Beginn einer Session lesen, falls entsperrt; neue private Infos dort nachführen.
-- `.secrets/` ist per git-crypt verschlüsselt im Repo (`.gitattributes`). GitHub Pages (Jekyll) liefert
-  Ordner mit Punkt nicht aus.
-- Der git-crypt-Schlüssel liegt passphrase-geschützt (age) als `git-crypt-key.age` im Repo-Root. Pro Rechner einmalig `bin\secrets-unlock.cmd` bzw. `bin/secrets-unlock.sh`
-  ausführen (Passphrase nur im eigenen Terminal eingeben). Den Klartext-Schlüssel nie committen.
-- Vor jedem Commit unter `.secrets/`: `git-crypt status` prüfen, alles dort muss `encrypted` sein.
-  Verschlüsselte Dateien lassen sich nicht mergen (bei Konflikt eine Seite wählen).
-- Ist `.secrets/NOTIZEN.md` nicht lesbar (Datensalat), ist der Klon nicht entsperrt: den User fragen.
+Tool unter https://guetzli.github.io/pdf-layout/. Allgemeines (Git, Deployment, git-crypt): `../AGENTS.md`.
+Bis 2026-12 eigenes Repo «IoTools» (Titel damals «Notenscan-Nachbearbeitung»); entstanden für Musiknoten,
+gedacht für beliebige PDFs und Scans. Es verändert nur die Gestaltung der Seiten, nicht den Inhalt.
 
 ## Aufbau
 - Alles steckt in `index.html` (HTML, CSS, JS), keine Build-Schritte, keine Abhängigkeiten ausser
@@ -51,7 +26,7 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 ## Testdateien
 - Vektor-PDFs aus Sibelius 20.12 (Notenstimmen und Partitur): Stimmen 709×1001 pt
   (13–15 Seiten), Partitur A3 (78 Seiten); alle enthalten nur dieselben 8 kleinen Bilder (≤ 244×96 px).
-  Nicht im Repo; Ablageort siehe `.secrets/NOTIZEN.md`.
+  Nicht im Repo; Ablageort siehe `../.secrets/NOTIZEN.md`.
 - Prüfen eines Exports mit den Poppler-Werkzeugen: `pdfimages -list <datei.pdf>` zeigt Pixelgrösse und dpi
   der Seitenbilder; `pdfinfo` zeigt Seitengrösse und Erzeuger.
 
@@ -59,3 +34,4 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 - Fix für Vektor-PDFs (300 dpi) im Browser vom User noch nicht bestätigt.
 - Idee, noch nicht umgesetzt: Vektorseiten mit höherer Auflösung oder als PNG statt JPEG 95 % exportieren,
   damit Notenlinien schärfer bleiben (oder als 1-Bit, da Noten meist schwarz-weiss sind).
+- Der Export heisst noch `noten-a4.pdf` (aus der Noten-Zeit); allenfalls neutraler benennen.

@@ -1,0 +1,54 @@
+# AGENTS.md – Hinweise für die Arbeit an guetzli.github.io
+
+Diese Datei ist das gemeinsame Gedächtnis für Sessions mit KI-Agenten (Claude Code u. a.), auf jedem Rechner.
+Wichtige Erkenntnisse, Entscheidungen und offene Punkte gehören **hierher (ins Repo)**,
+nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
+
+## Zweck und Aufbau
+- Dieses Repo ist die GitHub-Pages-Hauptseite https://guetzli.github.io/ und die Sammlung der Web-Tools,
+  die dort veröffentlicht werden: **ein Tool pro Unterordner**, erreichbar unter `guetzli.github.io/<ordner>/`.
+- `index.html` (Wurzel) = Einstiegsseite. Sie listet
+  - eigene Repos mit aktivem Pages und Topic `pages-menu` (automatisch über die GitHub-API) und
+  - die Tools in Unterordnern dieses Repos aus der Liste `LOCAL` in `index.html` (von Hand nachführen).
+- Tools:
+  - `pdf-layout/` – PDF-Seiten neu gestalten (drehen, Grösse, ausrichten, Ränder, Ausschnitte, A4-Export).
+    Details: `pdf-layout/AGENTS.md`. Bis 2026-12 eigenes Repo «IoTools» (Historie hier übernommen).
+- `IoTools/index.html` leitet die alte Adresse `guetzli.github.io/IoTools/` auf `pdf-layout/` weiter
+  (wirkt erst, wenn das Repo IoTools gelöscht ist bzw. dort kein Pages mehr läuft).
+- Neues Tool: Unterordner mit eigener `index.html` (und bei Bedarf `README.md`, `AGENTS.md`), Eintrag in `LOCAL`
+  und in der Tabelle in `README.md`.
+
+## Sprache und Stil
+- Kommunikation, Kommentare im Code und Commit-Messages auf **Deutsch**
+  (Schweizer Schreibweise: «ss» statt «ß», Anführungszeichen «…»).
+- Commit-Messages kurz, Stil «Bereich: was geändert», z. B. `pdf-layout: Export …`.
+
+## Git und Deployment
+- Direkt auf `main` committen, kein Branch, kein PR.
+- **Nicht nach jedem Commit pushen**: Änderungen erst lokal sammeln und bereinigen,
+  dann alles miteinander pushen, wenn der User dazu auffordert.
+- **Jeder Push auf `main` wird sofort deployed**: GitHub Pages (Ablauf «pages build and deployment»,
+  ohne eigenen Workflow im Repo, Jekyll aktiv).
+- Pages lässt Seiten bis 10 Minuten im Browser zwischenspeichern: nach dem Deploy mit Ctrl+F5 neu laden.
+- Das Repo ist **öffentlich**: keine persönlichen Daten, Secrets oder privaten Dateien unverschlüsselt committen.
+- Kein `.nojekyll` anlegen: Jekyll sorgt dafür, dass Ordner mit Punkt (`.secrets/`) nicht ausgeliefert werden.
+
+## Private Notizen (git-crypt)
+- Alles, was nicht öffentlich sein muss (lokale Pfade, Testdateien, rechnerspezifische Details), steht in
+  **`.secrets/NOTIZEN.md`**. Zu Beginn einer Session lesen, falls entsperrt; neue private Infos dort nachführen.
+- `.secrets/` ist per git-crypt verschlüsselt im Repo (`.gitattributes`).
+- Der git-crypt-Schlüssel liegt passphrase-geschützt (age) als `git-crypt-key.age` im Repo-Root. Pro Rechner
+  einmalig `bin\secrets-unlock.cmd` bzw. `bin/secrets-unlock.sh` ausführen (Passphrase nur im eigenen
+  Terminal eingeben). Den Klartext-Schlüssel nie committen.
+- Vor jedem Commit unter `.secrets/`: `git-crypt status` prüfen, alles dort muss `encrypted` sein.
+  Verschlüsselte Dateien lassen sich nicht mergen (bei Konflikt eine Seite wählen).
+- Ist `.secrets/NOTIZEN.md` nicht lesbar (Datensalat), ist der Klon nicht entsperrt: den User fragen.
+
+## Laufender Umzug IoTools → pdf-layout (Stand 2026-12-05)
+1. Erledigt (lokal committet): Historie von IoTools per `git subtree` nach `pdf-layout/` übernommen, repoweite
+   Dateien (AGENTS.md, .secrets, bin, git-crypt-key.age, .gitattributes, .gitignore) in die Wurzel verschoben,
+   Einstiegsseite um `LOCAL` ergänzt, Weiterleitung `IoTools/index.html`.
+2. Offen: pushen (auf Aufforderung), dann https://guetzli.github.io/pdf-layout/ und die Einstiegsseite testen.
+3. Offen: Repo IoTools auf GitHub löschen (macht der User, Settings → Danger Zone), danach prüfen, dass
+   `guetzli.github.io/IoTools/` weiterleitet. Lokalen Ordner des alten IoTools-Repos entfernen.
+4. Danach diesen Abschnitt löschen.

@@ -23,7 +23,7 @@
 </head>
 <body>
   <h1>Guetzli 🍪</h1>
-  <p class="muted">Alle meine GitHub Pages, automatisch aus GitHub geladen.</p>
+  <p class="muted">Alle meine GitHub Pages, eigene Repos automatisch aus GitHub geladen.</p>
 
   <ul id="pages"><li class="muted">Lade …</li></ul>
 
@@ -40,25 +40,34 @@
       return e;
     }
 
+    // Tools in Unterordnern dieses Repos: die GitHub-API kennt sie nicht, darum hier von Hand eintragen
+    const LOCAL = [
+      { name: "pdf-layout", description: "PDF-Seiten neu gestalten: gerade drehen, Grösse angleichen, ausrichten, Ränder säubern, Ausschnitte verschieben, als A4-PDF speichern" },
+    ];
+
+    function show(entries) {
+      list.innerHTML = "";
+      entries.sort((a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base", numeric: true }));
+      for (const r of entries) {
+        const a = el("a");
+        a.href = `https://${USER.toLowerCase()}.github.io/${r.name}/`;
+        a.append(el("div", "name", r.name));
+        if (r.description) a.append(el("div", "desc", r.description));
+        if (r.pushed_at) a.append(el("div", "meta", "Zuletzt aktualisiert: " + new Date(r.pushed_at).toLocaleDateString("de-CH")));
+        const li = el("li"); li.append(a); list.append(li);
+      }
+    }
+
     fetch(`https://api.github.com/users/${USER}/repos?per_page=100&sort=pushed`)
       .then(r => { if (!r.ok) throw new Error("GitHub API: " + r.status); return r.json(); })
       .then(repos => {
-        const pages = repos.filter(r => r.has_pages && (r.topics || []).includes(TOPIC) && r.name.toLowerCase() !== SELF && !r.archived)
-          .sort((a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base", numeric: true }));
-        list.innerHTML = "";
-        if (!pages.length) { list.append(el("li", "muted", "Keine Pages mit Topic \"" + TOPIC + "\" gefunden.")); return; }
-        for (const r of pages) {
-          const a = el("a");
-          a.href = `https://${USER.toLowerCase()}.github.io/${r.name}/`;
-          a.append(el("div", "name", r.name));
-          if (r.description) a.append(el("div", "desc", r.description));
-          a.append(el("div", "meta", "Zuletzt aktualisiert: " + new Date(r.pushed_at).toLocaleDateString("de-CH")));
-          const li = el("li"); li.append(a); list.append(li);
-        }
+        const self = repos.find(r => r.name.toLowerCase() === SELF);
+        const pages = repos.filter(r => r.has_pages && (r.topics || []).includes(TOPIC) && r.name.toLowerCase() !== SELF && !r.archived);
+        show([...pages, ...LOCAL.map(t => ({ ...t, pushed_at: self && self.pushed_at }))]);
       })
       .catch(err => {
-        list.innerHTML = "";
-        list.append(el("li", "muted", "Liste konnte nicht geladen werden (" + err.message + ")."));
+        show(LOCAL.map(t => ({ ...t })));
+        list.append(el("li", "muted", "Weitere Pages konnten nicht geladen werden (" + err.message + ")."));
       });
   </script>
 </body>
