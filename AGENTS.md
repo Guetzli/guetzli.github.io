@@ -23,8 +23,9 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
   Einstiegsseite `index.html` und in der Tabelle in `README.md`.
 - Eigenes Repo bleibt weiterhin möglich (Hybrid): Pages im Repo aktivieren, in der Einstiegsseite mit Symbol
   `#i-repo` und Link `/<reponame>/` eintragen.
-- Weitere eigene Repos mit Pages, bewusst **nicht** auf der Einstiegsseite (hatten nie das Topic `pages-menu`):
-  OevAbfahrtsanzeige2, OevAbfahrtsanzeige3, musiwo-website1 (Stand 2026-12-05).
+- Eigene Repos auf der Einstiegsseite: musiwo-website1 (Eleventy-Site, bleibt bewusst eigenes Repo wegen Build-Schritt
+  und Grösse). Weitere eigene Repos mit Pages, bewusst **nicht** auf der Einstiegsseite: OevAbfahrtsanzeige2,
+  OevAbfahrtsanzeige3 (Stand 2026-12-05).
 - Bestehendes Repo als Unterordner übernehmen (so gemacht bei IoTools und OevAbfahrtsanzeige1):
   1. Altes Repo lokal klonen/aktualisieren, dann hier `git subtree add --prefix=<ordner> ../<repo> main`
      (übernimmt die Historie). Ordnername = alter Reponame, wenn die Adresse gleich bleiben soll.
