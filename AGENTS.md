@@ -18,6 +18,18 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 - Pages lässt die Seite bis 10 Minuten im Browser zwischenspeichern: nach dem Deploy mit Ctrl+F5 neu laden.
 - Das Repo ist **öffentlich**: keine persönlichen Daten, Secrets oder privaten Dateien committen.
 
+## Private Notizen (git-crypt)
+- Alles, was nicht öffentlich sein muss (lokale Pfade, Testdateien, rechnerspezifische Details), steht in
+  **`.secrets/NOTIZEN.md`**. Zu Beginn einer Session lesen, falls entsperrt; neue private Infos dort nachführen.
+- `.secrets/` ist per git-crypt verschlüsselt im Repo (`.gitattributes`). GitHub Pages (Jekyll) liefert
+  Ordner mit Punkt nicht aus.
+- Der git-crypt-Schlüssel liegt passphrase-geschützt (age) als `git-crypt-key.age` im Repo-Root, gleiches
+  Verfahren wie im Repo AiWorkbench. Pro Rechner einmalig `bin\secrets-unlock.cmd` bzw. `bin/secrets-unlock.sh`
+  ausführen (Passphrase nur im eigenen Terminal eingeben). Den Klartext-Schlüssel nie committen.
+- Vor jedem Commit unter `.secrets/`: `git-crypt status` prüfen, alles dort muss `encrypted` sein.
+  Verschlüsselte Dateien lassen sich nicht mergen (bei Konflikt eine Seite wählen).
+- Ist `.secrets/NOTIZEN.md` nicht lesbar (Datensalat), ist der Klon nicht entsperrt: den User fragen.
+
 ## Aufbau
 - Alles steckt in `index.html` (HTML, CSS, JS), keine Build-Schritte, keine Abhängigkeiten ausser
   pdf.js 3.11.174 und pdf-lib 1.17.1 von cdnjs.
@@ -40,11 +52,9 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 ## Testdateien
 - Vektor-PDFs aus Sibelius 20.12 (Offenbach, «Le voyage dans la lune», Ouverture): Stimmen 709×1001 pt
   (13–15 Seiten), Partitur A3 (78 Seiten); alle enthalten nur dieselben 8 kleinen Bilder (≤ 244×96 px).
-  Auf dem Rechner des Users unter
-  `c:\OneDriveSync\OneDrive\Public\270320_OVA\01_OffenbachJ_LeVoyageDansLaLune_Ouverture\`
-  (nicht im Repo).
-- Prüfen eines Exports: `pdfimages -list <datei.pdf>` zeigt Pixelgrösse und dpi der Seitenbilder;
-  `pdfinfo` zeigt Seitengrösse und Erzeuger.
+  Nicht im Repo; Ablageort siehe `.secrets/NOTIZEN.md`.
+- Prüfen eines Exports mit den Poppler-Werkzeugen: `pdfimages -list <datei.pdf>` zeigt Pixelgrösse und dpi
+  der Seitenbilder; `pdfinfo` zeigt Seitengrösse und Erzeuger.
 
 ## Offene Punkte
 - Fix für Vektor-PDFs (300 dpi) im Browser vom User noch nicht bestätigt.
