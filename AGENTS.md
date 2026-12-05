@@ -23,8 +23,7 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
   **`.secrets/NOTIZEN.md`**. Zu Beginn einer Session lesen, falls entsperrt; neue private Infos dort nachführen.
 - `.secrets/` ist per git-crypt verschlüsselt im Repo (`.gitattributes`). GitHub Pages (Jekyll) liefert
   Ordner mit Punkt nicht aus.
-- Der git-crypt-Schlüssel liegt passphrase-geschützt (age) als `git-crypt-key.age` im Repo-Root, gleiches
-  Verfahren wie im Repo AiWorkbench. Pro Rechner einmalig `bin\secrets-unlock.cmd` bzw. `bin/secrets-unlock.sh`
+- Der git-crypt-Schlüssel liegt passphrase-geschützt (age) als `git-crypt-key.age` im Repo-Root. Pro Rechner einmalig `bin\secrets-unlock.cmd` bzw. `bin/secrets-unlock.sh`
   ausführen (Passphrase nur im eigenen Terminal eingeben). Den Klartext-Schlüssel nie committen.
 - Vor jedem Commit unter `.secrets/`: `git-crypt status` prüfen, alles dort muss `encrypted` sein.
   Verschlüsselte Dateien lassen sich nicht mergen (bei Konflikt eine Seite wählen).
@@ -50,7 +49,7 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
   enthalten nur kleine Grafiken (≤ 244 px), dadurch wurden ganze Seiten mit ca. 30 dpi exportiert.
 
 ## Testdateien
-- Vektor-PDFs aus Sibelius 20.12 (Offenbach, «Le voyage dans la lune», Ouverture): Stimmen 709×1001 pt
+- Vektor-PDFs aus Sibelius 20.12 (Notenstimmen und Partitur): Stimmen 709×1001 pt
   (13–15 Seiten), Partitur A3 (78 Seiten); alle enthalten nur dieselben 8 kleinen Bilder (≤ 244×96 px).
   Nicht im Repo; Ablageort siehe `.secrets/NOTIZEN.md`.
 - Prüfen eines Exports mit den Poppler-Werkzeugen: `pdfimages -list <datei.pdf>` zeigt Pixelgrösse und dpi
