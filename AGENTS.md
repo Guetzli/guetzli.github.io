@@ -7,13 +7,11 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 ## Zweck und Aufbau
 - Dieses Repo ist die GitHub-Pages-Hauptseite https://guetzli.github.io/ und die Sammlung der Web-Tools,
   die dort veröffentlicht werden: **ein Tool pro Unterordner**, erreichbar unter `guetzli.github.io/<ordner>/`.
-- `index.html` (Wurzel) = Einstiegsseite. Sie baut die Liste im Browser über die GitHub-API (ohne Anmeldung) auf:
-  - eigene Repos mit aktivem Pages und Topic `pages-menu` (Symbol Buch) und
-  - Unterordner dieses Repos mit eigener `index.html` (Symbol Ordner). Beschreibung aus
-    `<meta name="description">` der `index.html`, Datum aus dem letzten Commit im Ordner. Ausgelassen: Ordner mit
-    «.» oder «_» am Anfang, ohne `index.html` oder mit `<meta name="pages-menu" content="hide">`.
-  - Gibt es ein Repo mit gleichem Namen wie ein Unterordner, wird nur der Unterordner gezeigt.
-  - Pro Aufruf 2 + Anzahl Unterordner API-Anfragen; GitHub erlaubt ohne Anmeldung 60 pro Stunde und IP.
+- `index.html` (Wurzel) = Einstiegsseite, **statisch** (bewusst, ohne GitHub-API): Liste der Tools in Unterordnern
+  (Symbol `#i-dir`) und allfälliger eigener Repos mit Pages (Symbol `#i-repo`), alphabetisch.
+  **Bei jedem neuen, umbenannten oder gelöschten Tool oder Repo von Hand nachführen.**
+  Bis 2026-12 wurde die Liste dynamisch über die GitHub-API gebaut (Topic `pages-menu`); verworfen, weil unnötig
+  (API-Grenze 60 Anfragen/Stunde ohne Anmeldung). Das Topic `pages-menu` hat keine Wirkung mehr.
 - Tools:
   - `pdf-layout/` – PDF-Seiten neu gestalten (drehen, Grösse, ausrichten, Ränder, Ausschnitte, A4-Export).
     Details: `pdf-layout/AGENTS.md`. Bis 2026-12 eigenes Repo «IoTools» (Historie hier übernommen).
@@ -21,8 +19,8 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
     Bis 2026-12 eigenes Repo «OevAbfahrtsanzeige1» (Historie hier übernommen); Ordnername = alter Reponame,
     damit die Adresse gleich bleibt.
 - Solange ein altes Repo mit gleichem Namen noch Pages hat, liefert GitHub dessen Seite statt des Unterordners aus.
-- Neues Tool: Unterordner mit eigener `index.html` samt `<meta name="description" content="…">` (und bei Bedarf
-  `README.md`, `AGENTS.md`), Eintrag in der Tabelle in `README.md`. Die Einstiegsseite findet es von selbst.
+- Neues Tool: Unterordner mit eigener `index.html` (und bei Bedarf `README.md`, `AGENTS.md`), Eintrag in der
+  Einstiegsseite `index.html` und in der Tabelle in `README.md`.
 
 ## Sprache und Stil
 - Kommunikation, Kommentare im Code und Commit-Messages auf **Deutsch**
@@ -53,9 +51,9 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 ## Laufender Umzug IoTools → pdf-layout und OevAbfahrtsanzeige1 (Stand 2026-12-05)
 1. Erledigt (lokal committet): Historie von IoTools per `git subtree` nach `pdf-layout/` übernommen, repoweite
    Dateien (AGENTS.md, .secrets, bin, git-crypt-key.age, .gitattributes, .gitignore) in die Wurzel verschoben,
-   Einstiegsseite um Unterordner-Tools ergänzt. Keine Weiterleitung von der alten Adresse `/IoTools/` (bewusst, nicht nötig).
+   Einstiegsseite listet die Unterordner-Tools. Keine Weiterleitung von der alten Adresse `/IoTools/` (bewusst, nicht nötig).
    Ebenso Repo OevAbfahrtsanzeige1 per `git subtree` nach `OevAbfahrtsanzeige1/` übernommen (gleiche Adresse).
-2. Offen: pushen (auf Aufforderung), dann https://guetzli.github.io/pdf-layout/ und die Einstiegsseite testen.
+2. Erledigt: gepusht, https://guetzli.github.io/pdf-layout/ und die Einstiegsseite getestet.
 3. Offen: Repos IoTools und OevAbfahrtsanzeige1 auf GitHub löschen (macht der User, Settings → Danger Zone),
    erst nach Push und Test. Danach https://guetzli.github.io/OevAbfahrtsanzeige1/ testen (kommt jetzt aus dem
    Unterordner) und die lokalen Ordner der alten Repos entfernen.

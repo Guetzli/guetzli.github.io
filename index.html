@@ -19,99 +19,29 @@
     .name { font-weight: 600; color: var(--accent); display: flex; align-items: center; gap: .45rem; }
     .icon { width: 14px; height: 14px; flex: none; fill: var(--muted); opacity: .7; }
     .desc { margin-top: .2rem; }
-    .meta { font-size: .85rem; color: var(--muted); margin-top: .3rem; }
   </style>
 </head>
 <body>
+  <!-- Statische Liste: bei neuem Tool (Unterordner) oder Repo mit Pages von Hand nachführen, alphabetisch.
+       Symbol: #i-dir = Unterordner dieses Repos, #i-repo = eigenes Repo. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <!-- Octicons (MIT) -->
+    <symbol id="i-dir" viewBox="0 0 16 16"><path d="M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 1.26 5.55 1 5 1H1.75Z"/></symbol>
+    <symbol id="i-repo" viewBox="0 0 16 16"><path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"/></symbol>
+  </svg>
+
   <h1>Guetzli 🍪</h1>
-  <p class="muted">Alle meine GitHub Pages, automatisch aus GitHub geladen: eigene Repos und Unterordner dieser Seite.</p>
+  <p class="muted">Alle meine GitHub Pages.</p>
 
-  <ul id="pages"><li class="muted">Lade …</li></ul>
-
-  <script>
-    const USER = "Guetzli";
-    const SELF = (USER + ".github.io").toLowerCase();
-    const TOPIC = "pages-menu"; // nur Repos mit diesem Topic erscheinen im Menü
-    const list = document.getElementById("pages");
-
-    function el(tag, cls, text) {
-      const e = document.createElement(tag);
-      if (cls) e.className = cls;
-      if (text) e.textContent = text;
-      return e;
-    }
-
-    // Kleine Symbole (Octicons, MIT): eigenes Repo bzw. Unterordner dieses Repos
-    const ICON = {
-      repo: { title: "Eigenes Repo", d: "M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z" },
-      dir:  { title: "Unterordner von " + USER.toLowerCase() + ".github.io", d: "M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 1.26 5.55 1 5 1H1.75Z" },
-    };
-    function icon(kind) {
-      const NS = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(NS, "svg");
-      svg.setAttribute("viewBox", "0 0 16 16"); svg.setAttribute("class", "icon");
-      const t = document.createElementNS(NS, "title"); t.textContent = ICON[kind].title;
-      const path = document.createElementNS(NS, "path"); path.setAttribute("d", ICON[kind].d);
-      svg.append(t, path);
-      return svg;
-    }
-
-    function show(entries) {
-      list.innerHTML = "";
-      entries.sort((a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base", numeric: true }));
-      for (const r of entries) {
-        const a = el("a");
-        a.href = `https://${USER.toLowerCase()}.github.io/${r.name}/`;
-        const name = el("div", "name"); name.append(icon(r.kind), el("span", null, r.name));
-        a.append(name);
-        if (r.description) a.append(el("div", "desc", r.description));
-        if (r.date) a.append(el("div", "meta", "Zuletzt aktualisiert: " + new Date(r.date).toLocaleDateString("de-CH")));
-        const li = el("li"); li.append(a); list.append(li);
-      }
-      if (!entries.length) list.append(el("li", "muted", "Keine Einträge gefunden."));
-    }
-
-    function api(path) {
-      return fetch("https://api.github.com/" + path)
-        .then(r => { if (!r.ok) throw new Error("GitHub API: " + r.status); return r.json(); });
-    }
-
-    // Eigene Repos mit Pages und Topic TOPIC
-    function loadRepos() {
-      return api(`users/${USER}/repos?per_page=100&sort=pushed`).then(repos => repos
-        .filter(r => r.has_pages && (r.topics || []).includes(TOPIC) && r.name.toLowerCase() !== SELF && !r.archived)
-        .map(r => ({ kind: "repo", name: r.name, description: r.description, date: r.pushed_at })));
-    }
-
-    // Unterordner dieses Repos mit eigener index.html. Ausgelassen werden Ordner mit «.» oder «_» am Anfang,
-    // Ordner ohne index.html und solche mit <meta name="pages-menu" content="hide">.
-    // Beschreibung aus <meta name="description">, Datum aus dem letzten Commit im Ordner.
-    function loadDirs() {
-      return api(`repos/${USER}/${SELF}/contents/`).then(items => Promise.all(items
-        .filter(i => i.type === "dir" && !/^[._]/.test(i.name))
-        .map(i => fetch(`/${i.name}/index.html`, { cache: "no-cache" })
-          .then(r => r.ok ? r.text() : null)
-          .then(html => {
-            if (html == null) return null;
-            const doc = new DOMParser().parseFromString(html, "text/html");
-            const meta = n => doc.querySelector(`meta[name="${n}"]`)?.getAttribute("content")?.trim();
-            if (meta("pages-menu") === "hide") return null;
-            const entry = { kind: "dir", name: i.name, description: meta("description") || doc.title || "" };
-            return api(`repos/${USER}/${SELF}/commits?path=${encodeURIComponent(i.name)}&per_page=1`)
-              .then(c => ({ ...entry, date: c[0]?.commit?.committer?.date }), () => entry);
-          })
-          .catch(() => null)))
-      ).then(list => list.filter(Boolean));
-    }
-
-    Promise.allSettled([loadDirs(), loadRepos()]).then(([dirs, repos]) => {
-      const d = dirs.status === "fulfilled" ? dirs.value : [];
-      // Ein Repo mit gleichem Namen wie ein Unterordner (altes Repo eines übernommenen Tools) nicht doppelt zeigen
-      const r = repos.status === "fulfilled" ? repos.value.filter(x => !d.some(y => y.name.toLowerCase() === x.name.toLowerCase())) : [];
-      show([...d, ...r]);
-      for (const [what, res] of [["Unterordner", dirs], ["Repos", repos]])
-        if (res.status === "rejected") list.append(el("li", "muted", `${what} konnten nicht geladen werden (${res.reason.message}).`));
-    });
-  </script>
+  <ul>
+    <li><a href="OevAbfahrtsanzeige1/">
+      <div class="name"><svg class="icon"><title>Unterordner von guetzli.github.io</title><use href="#i-dir"/></svg>OevAbfahrtsanzeige1</div>
+      <div class="desc">ÖV-Abfahrtsanzeige: nächste Abfahrten an Haltestellen (Daten von transport.opendata.ch)</div>
+    </a></li>
+    <li><a href="pdf-layout/">
+      <div class="name"><svg class="icon"><title>Unterordner von guetzli.github.io</title><use href="#i-dir"/></svg>pdf-layout</div>
+      <div class="desc">PDF-Seiten neu gestalten: gerade drehen, Grösse angleichen, ausrichten, Ränder säubern, Ausschnitte verschieben, als A4-PDF speichern</div>
+    </a></li>
+  </ul>
 </body>
 </html>
