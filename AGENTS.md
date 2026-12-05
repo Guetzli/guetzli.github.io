@@ -73,3 +73,8 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 - Vor jedem Commit unter `.secrets/`: `git-crypt status` prüfen, alles dort muss `encrypted` sein.
   Verschlüsselte Dateien lassen sich nicht mergen (bei Konflikt eine Seite wählen).
 - Ist `.secrets/NOTIZEN.md` nicht lesbar (Datensalat), ist der Klon nicht entsperrt: den User fragen.
+
+## Verworfene Ideen
+- Download-Seite für OneDrive/SharePoint-Freigaben (2026-12-05): Eine Pages-Seite kann einen SharePoint-Ordner
+  nicht per JavaScript auflisten (Graph-API verlangt Anmeldung, kein CORS). Machbar wäre nur eine von Hand
+  gepflegte Linkliste (evtl. mit `download=1`, ungetestet). Vorerst nicht weiterverfolgt.
