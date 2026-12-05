@@ -21,6 +21,17 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 - Hat ein eigenes Repo mit gleichem Namen wie ein Unterordner Pages, liefert GitHub dessen Seite statt des Unterordners aus.
 - Neues Tool: Unterordner mit eigener `index.html` (und bei Bedarf `README.md`, `AGENTS.md`), Eintrag in der
   Einstiegsseite `index.html` und in der Tabelle in `README.md`.
+- Eigenes Repo bleibt weiterhin möglich (Hybrid): Pages im Repo aktivieren, in der Einstiegsseite mit Symbol
+  `#i-repo` und Link `/<reponame>/` eintragen.
+- Weitere eigene Repos mit Pages, bewusst **nicht** auf der Einstiegsseite (hatten nie das Topic `pages-menu`):
+  OevAbfahrtsanzeige2, OevAbfahrtsanzeige3, musiwo-website1 (Stand 2026-12-05).
+- Bestehendes Repo als Unterordner übernehmen (so gemacht bei IoTools und OevAbfahrtsanzeige1):
+  1. Altes Repo lokal klonen/aktualisieren, dann hier `git subtree add --prefix=<ordner> ../<repo> main`
+     (übernimmt die Historie). Ordnername = alter Reponame, wenn die Adresse gleich bleiben soll.
+  2. Einstiegsseite, `README.md` und diese Datei nachführen, pushen, testen.
+  3. Altes Repo löscht der User auf GitHub (Settings → Danger Zone); solange es Pages hat, liefert GitHub
+     unter derselben Adresse noch die alte Seite aus. Danach lokalen Ordner des alten Repos entfernen
+     (vorher prüfen: keine offenen Änderungen, `HEAD` hier enthalten).
 
 ## Sprache und Stil
 - Kommunikation, Kommentare im Code und Commit-Messages auf **Deutsch**
@@ -34,6 +45,10 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 - **Jeder Push auf `main` wird sofort deployed**: GitHub Pages (Ablauf «pages build and deployment»,
   ohne eigenen Workflow im Repo, Jekyll aktiv).
 - Pages lässt Seiten bis 10 Minuten im Browser zwischenspeichern: nach dem Deploy mit Ctrl+F5 neu laden.
+- Testen nach dem Push: Deployment dauert ca. 1–2 Minuten; per `curl` (mit `?x=<zufall>` gegen den Cache)
+  prüfen, ob die neue Fassung ausgeliefert wird. Ein lokaler Test mit Headless-Browser wurde von der
+  Rechteprüfung von Claude Code abgelehnt; das Aussehen im Browser prüft der User.
+- Repos auf GitHub löschen oder umbenennen macht der User im Browser (kein `gh` mit `delete_repo` nötig).
 - Das Repo ist **öffentlich**: keine persönlichen Daten, Secrets oder privaten Dateien unverschlüsselt committen.
 - Kein `.nojekyll` anlegen: Jekyll sorgt dafür, dass Ordner mit Punkt (`.secrets/`) nicht ausgeliefert werden.
 
