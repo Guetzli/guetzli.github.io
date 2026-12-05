@@ -13,8 +13,6 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 - Tools:
   - `pdf-layout/` – PDF-Seiten neu gestalten (drehen, Grösse, ausrichten, Ränder, Ausschnitte, A4-Export).
     Details: `pdf-layout/AGENTS.md`. Bis 2026-12 eigenes Repo «IoTools» (Historie hier übernommen).
-- `IoTools/index.html` leitet die alte Adresse `guetzli.github.io/IoTools/` auf `pdf-layout/` weiter
-  (wirkt erst, wenn das Repo IoTools gelöscht ist bzw. dort kein Pages mehr läuft).
 - Neues Tool: Unterordner mit eigener `index.html` (und bei Bedarf `README.md`, `AGENTS.md`), Eintrag in `LOCAL`
   und in der Tabelle in `README.md`.
 
@@ -47,8 +45,8 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 ## Laufender Umzug IoTools → pdf-layout (Stand 2026-12-05)
 1. Erledigt (lokal committet): Historie von IoTools per `git subtree` nach `pdf-layout/` übernommen, repoweite
    Dateien (AGENTS.md, .secrets, bin, git-crypt-key.age, .gitattributes, .gitignore) in die Wurzel verschoben,
-   Einstiegsseite um `LOCAL` ergänzt, Weiterleitung `IoTools/index.html`.
+   Einstiegsseite um `LOCAL` ergänzt. Keine Weiterleitung von der alten Adresse `/IoTools/` (bewusst, nicht nötig).
 2. Offen: pushen (auf Aufforderung), dann https://guetzli.github.io/pdf-layout/ und die Einstiegsseite testen.
-3. Offen: Repo IoTools auf GitHub löschen (macht der User, Settings → Danger Zone), danach prüfen, dass
-   `guetzli.github.io/IoTools/` weiterleitet. Lokalen Ordner des alten IoTools-Repos entfernen.
+3. Offen: Repo IoTools auf GitHub löschen (macht der User, Settings → Danger Zone), erst nach Push und Test.
+   Danach den lokalen Ordner des alten IoTools-Repos entfernen.
 4. Danach diesen Abschnitt löschen.
