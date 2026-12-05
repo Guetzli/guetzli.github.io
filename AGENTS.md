@@ -1,8 +1,8 @@
-# CLAUDE.md – Hinweise für die Arbeit an IoTools
+# AGENTS.md – Hinweise für die Arbeit an IoTools
 
-Diese Datei ist das gemeinsame Gedächtnis für Sessions mit Claude Code, auf jedem Rechner.
+Diese Datei ist das gemeinsame Gedächtnis für Sessions mit KI-Agenten (Claude Code u. a.), auf jedem Rechner.
 Wichtige Erkenntnisse, Entscheidungen und offene Punkte gehören **hierher (ins Repo)**,
-nicht in das lokale Claude-Memory: Der User arbeitet auf mehreren Rechnern.
+nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 
 ## Sprache und Stil
 - Kommunikation, Kommentare im Code und Commit-Messages auf **Deutsch**
