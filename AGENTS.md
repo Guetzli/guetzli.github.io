@@ -56,8 +56,13 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 - Alles, was nicht öffentlich sein muss (lokale Pfade, Testdateien, rechnerspezifische Details), steht in
   **`.secrets/NOTIZEN.md`**. Zu Beginn einer Session lesen, falls entsperrt; neue private Infos dort nachführen.
 - `.secrets/` ist per git-crypt verschlüsselt im Repo (`.gitattributes`).
-- Der git-crypt-Schlüssel liegt passphrase-geschützt (age) als `git-crypt-key.age` im Repo-Root. Den
-  Klartext-Schlüssel nie committen.
+- git-crypt arbeitet mit einer Schlüsseldatei (Zufallsdaten). Diese liegt mit einem Passwort verschlüsselt (age)
+  als `git-crypt-key.age` im Repo-Root; der User kennt nur dieses eine Passwort. Den Klartext-Schlüssel nie
+  committen. Passwort wechseln (nur in einem entsperrten Klon): `git-crypt export-key <tmp>`, dann
+  `age -p -o git-crypt-key.age <tmp>` in einem eigenen Fenster (User tippt das Passwort), `<tmp>` löschen.
+- `git-crypt unlock` verlangt einen Klon ohne offene Änderungen (sonst «Working directory not clean»).
+- `.cmd`-Dateien brauchen CRLF-Zeilenenden, sonst liest `cmd.exe` sie falsch (Fehler wie «Befehl "local"
+  … nicht gefunden»). Mit Python bearbeiten und CRLF erhalten; `sed -i` hat hier CR entfernt.
 - Entsperren geschieht automatisch: Ein Claude-Code-Hook beim Sessionstart (`.claude/settings.json` →
   `bin/secrets-check.sh`) prüft, ob der Klon entsperrt ist. Wenn nicht, öffnet er unter Windows ein eigenes
   Fenster mit `bin\secrets-unlock.cmd`, in dem der User die Passphrase eingibt. **Die Passphrase geht nie durch

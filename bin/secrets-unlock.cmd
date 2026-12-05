@@ -13,7 +13,7 @@ set KEYTMP=%TEMP%\git-crypt-key.%RANDOM%.tmp
 echo.
 echo Private Notizen von guetzli.github.io entsperren (.secrets\, git-crypt).
 echo Gesucht ist die Passphrase, mit der git-crypt-key.age verschlüsselt wurde
-echo (gewählt bei der Einrichtung im früheren Repo IoTools, kein neues Passwort).
+echo (dasselbe Passwort wie bei AiWorkbench, kein neues).
 echo Die Eingabe bleibt unsichtbar. Abbrechen: Fenster schliessen.
 echo.
 age -d -o "%KEYTMP%" git-crypt-key.age || (del "%KEYTMP%" 2>nul & exit /b 1)
