@@ -1,0 +1,1484 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notenscan-Nachbearbeitung</title>
+<style>
+:root{--bg:#f4f4f2;--panel:#fff;--fg:#222;--muted:#777;--line:#d8d8d4;--acc:#2a6df4;--accfg:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1d1f;--panel:#2a2a2d;--fg:#e8e8e8;--muted:#999;--line:#444;--acc:#5b8cff;--accfg:#fff}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif}
+#main{display:grid;grid-template-columns:250px 1fr 160px;height:100vh}
+aside{background:var(--panel);overflow:auto;padding:10px}
+#left{border-right:1px solid var(--line)}
+#right{border-left:1px solid var(--line);padding:10px 8px}
+#right .split .main,#bExport{font-size:13px;white-space:nowrap}
+#right .split .main{min-width:0}
+h3{margin:26px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+h3:first-child{margin-top:0}
+button,select,input[type=number]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+button{cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap}
+.row label{flex:1;min-width:90px}
+.row input[type=number]{width:80px}
+.btns button{flex:1}
+#right .row input[type=number]{width:66px;padding:5px 4px 5px 6px}
+#right .row label{white-space:nowrap;min-width:0}
+#right select{max-width:100%}
+#eMode{width:100%}
+#thumbs{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px;margin-top:8px;align-items:start}
+.thumb{border:2px solid transparent;border-radius:4px;cursor:pointer;position:relative;line-height:0;user-select:none}
+.thumb.sel{border-color:var(--acc)}
+.thumb.cur{box-shadow:0 0 0 2px var(--acc)}
+.thumb canvas{width:100%;display:block;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.thumb span{position:absolute;left:50%;transform:translateX(-50%);top:2px;font-size:11px;line-height:1.2;background:rgba(0,0,0,.55);color:#fff;border-radius:3px;padding:0 4px}
+.thumb .tdel{position:absolute;right:4px;top:2px;font-size:11px;line-height:1.2;padding:0 5px;border:none;border-radius:3px;background:rgba(0,0,0,.55);color:#fff}
+.thumb .tdel:hover{background:rgba(200,40,40,.95);border:none}
+.thumb .tadd{position:absolute;left:4px;top:2px;font-size:11px;line-height:1.2;padding:0 5px;border:none;border-radius:3px;background:rgba(0,0,0,.55);color:#fff}
+.thumb .tadd:hover{background:var(--acc);border:none}
+.tspacer{display:flex;align-items:center;justify-content:center;aspect-ratio:210/297}
+.tspacer button{font-size:18px;padding:6px 14px}
+.tspacer button:hover:not(:disabled){border-color:rgba(200,40,40,.95);color:rgba(200,40,40,.95)}
+.split{position:relative;display:flex;margin:5px 0}
+.split .main{flex:1;border-radius:6px 0 0 6px;white-space:nowrap;padding:5px 4px}
+.split .more{border-radius:0 6px 6px 0;margin-left:-1px;padding:5px 8px}
+.split .more.primary{border-left:1px solid rgba(255,255,255,.45)}
+.menu{position:absolute;top:100%;left:0;right:0;z-index:20;margin-top:4px;padding:4px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.menu[hidden]{display:none}
+.menu button{border:none;background:transparent;text-align:left;padding:7px 10px}
+.menu button:hover{background:var(--bg)}
+/* 2 × 2: oben Alle | Markierte, unten Gerade | Ungerade (wie in der Doppelseite: gerade links) */
+.seg{display:grid;grid-template-columns:1fr 1fr;margin:5px 0 5px 1px}
+.seg button{text-align:center;font-size:12px;padding:4px 2px;border:1px solid var(--line);border-radius:0;margin:-1px 0 0 -1px;background:var(--panel)}
+.seg button:nth-child(1){border-radius:6px 0 0 0}
+.seg button:nth-child(2){border-radius:0 6px 0 0}
+.seg button:nth-child(3){border-radius:0 0 0 6px}
+.seg button:nth-child(4){border-radius:0 0 6px 0}
+.seg button.on{background:var(--acc);color:var(--accfg);border-color:var(--acc);position:relative}
+.rotq button{display:flex;justify-content:center;padding:4px}
+.rotq svg{width:22px;height:22px;overflow:visible;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rotq .guide{stroke-opacity:.3;stroke-width:1.4;stroke-dasharray:1.6 2.2}
+input::placeholder{color:var(--muted);font-style:italic}
+.menu .sep{height:1px;background:var(--line);margin:4px 2px}
+#tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
+#tools button,#tools select{font-size:13px;padding:4px 8px}
+#tMove{display:flex;align-items:center;gap:6px;font-size:13px}
+.tsep{width:1px;align-self:stretch;margin:2px 4px;background:var(--line)}
+.thumb.dragging{opacity:.4}
+.thumb[data-drop=before]::before,.thumb[data-drop=after]::after{content:'';position:absolute;left:-6px;right:-6px;height:3px;background:var(--acc);border-radius:2px}
+.thumb[data-drop=before]::before{top:-6px}
+.thumb[data-drop=after]::after{bottom:-6px}
+#stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;min-width:0;min-height:0;position:relative}
+#views{display:flex;gap:14px;align-items:flex-start;justify-content:center}
+.pv{background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.35);cursor:grab;touch-action:none}
+.pv.drag{cursor:grabbing}
+.pv.blocked{cursor:not-allowed}
+.pv.empty{background:transparent;box-shadow:none;outline:2px dashed var(--line);cursor:default}
+.pv.sel{outline:2px solid var(--acc);outline-offset:2px}
+.pv.cur{outline:4px solid var(--acc);outline-offset:2px}
+#rotWrap{display:flex;align-items:center;gap:8px}
+#rot{flex:1;min-width:0}
+#rotVal{width:64px;text-align:right;font-variant-numeric:tabular-nums}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);pointer-events:none;padding:30px}
+#status{font-size:12px;color:var(--muted);min-height:1.4em;margin-top:8px}
+body.over #stage{outline:3px dashed var(--acc);outline-offset:-8px}
+body.over #stage::after{content:attr(data-hint);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;pointer-events:none;background:var(--acc);color:var(--accfg);font-size:18px;padding:12px 20px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.hint{font-size:12px;color:var(--muted)}
+#busy{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.2);z-index:100;padding:16px}
+#busy.on{display:flex}
+#busy>div{background:var(--panel);color:var(--fg);padding:20px 26px;border-radius:10px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.4);max-width:90vw}
+.bar{width:260px;max-width:70vw;height:8px;margin:12px auto 0;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.spin{width:34px;height:34px;margin:0 auto 12px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){#main{grid-template-columns:1fr;grid-template-rows:auto 70vh auto;height:auto}}
+</style>
+</head>
+<body>
+<div id="main">
+  <aside id="left">
+    <h3>Seiten</h3>
+    <div id="thumbs"></div>
+  </aside>
+
+  <section id="stage">
+    <div id="empty">Scans (PDF oder Bilder) hierher ziehen<br>oder rechts «Dateien öffnen» wählen.</div>
+    <div id="tools">
+      <label id="tMove" title="Inhalt mit der Maus ziehen oder mit den Pfeiltasten verschieben (0,2 mm, mit Shift 1 mm)">Verschieben
+        <select id="dSel">
+          <option value="sel">Markierte Seiten</option>
+          <option value="odd">Alle ungeraden</option>
+          <option value="even">Alle geraden</option>
+          <option value="all">Alle Seiten</option>
+        </select></label>
+      <i class="tsep"></i>
+      <button id="tDup" title="Aktive Seite duplizieren; die Kopie kommt direkt dahinter">Duplizieren</button>
+      <i class="tsep"></i>
+      <button id="tSplitPrep" title="Waagrechten Strich auf der aktiven Seite zeigen">Teilen vorbereiten</button>
+      <button id="tSplitDo" title="Seite am Strich teilen">Teilen ausführen</button>
+      <button id="tCut" title="Bereich auf der aktiven Seite aufziehen und ausschneiden">Ausschneiden</button>
+      <button id="tPaste" title="Ausgeschnittenen Bereich auf der aktiven Seite einfügen">Einfügen</button>
+      <button id="tPasteDone" title="Eingefügtes Stück fest auf der Seite platzieren">Einfügen abschliessen</button>
+      <button id="tCancel" title="Teilen, Ausschneiden oder Einfügen abbrechen">Abbrechen</button>
+      <i class="tsep"></i>
+      <button id="tRect" aria-pressed="false" title="Ein: auf der Seite weisse Rechtecke aufziehen, die den Inhalt verdecken. Ein Klick wählt ein Rechteck (rot).">Rechteck ziehen</button>
+      <button id="tRectDel" title="Gewähltes Rechteck entfernen, sonst das zuletzt gezogene (auch mit Entf)">Rechteck löschen</button>
+    </div>
+    <div id="views">
+      <canvas id="cvL" class="pv" width="10" height="10"></canvas>
+      <canvas id="cvR" class="pv" width="10" height="10"></canvas>
+    </div>
+    <div id="rotWrap">
+      <button id="rM" title="Regler nach links">◀</button>
+      <input id="rot" type="range" min="-3" max="3" step="0.01" value="0">
+      <button id="rP" title="Regler nach rechts">▶</button>
+      <span id="rotVal">0,00°</span>
+      <button id="rReset" title="Drehung zurücksetzen">0</button>
+    </div>
+  </section>
+
+  <aside id="right">
+    <h3>Dateien</h3>
+    <div class="row"><button id="bOpen" class="primary">Dateien öffnen …</button></div>
+    <input id="file" type="file" accept="application/pdf,image/*" multiple hidden>
+
+    <h3>Seiten anpassen</h3>
+    <div class="seg" id="pSeg" role="radiogroup" aria-label="Seiten">
+      <button data-g="all" role="radio" class="on" aria-checked="true">Alle</button><button data-g="sel" role="radio">Markierte</button><button data-g="even" role="radio">Gerade</button><button data-g="odd" role="radio">Ungerade</button>
+    </div>
+    <div class="row"><label>Grösse (%)</label><input id="gScale" type="number" step="0.5" min="10" value="100"></div>
+    <div class="row"><label>Höhe (%)</label><input id="gSty" type="number" step="0.5" value="0"></div>
+    <div class="row"><label>Rand (mm)</label><input id="mR" type="number" value="12" step="1" min="0"></div>
+    <div class="row btns rotq">
+      <button data-dq="-90" title="90° gegen den Uhrzeigersinn drehen" aria-label="90° gegen den Uhrzeigersinn drehen"><svg viewBox="-1 -1 26 26"><circle class="guide" cx="12" cy="12" r="8"/><path d="M12 4A8 8 0 0 0 4 12"/><path d="M1.3 9.3L4 12.6L6.7 9.3"/></svg></button>
+      <button data-dq="180" title="180° drehen" aria-label="180° drehen"><svg viewBox="-1 -1 26 26"><circle class="guide" cx="12" cy="12" r="8"/><path d="M12 4A8 8 0 0 1 12 20"/><path d="M14.7 17.3L11.4 20L14.7 22.7"/></svg></button>
+      <button data-dq="90" title="90° im Uhrzeigersinn drehen" aria-label="90° im Uhrzeigersinn drehen"><svg viewBox="-1 -1 26 26"><circle class="guide" cx="12" cy="12" r="8"/><path d="M12 4A8 8 0 0 1 20 12"/><path d="M17.3 9.3L20 12.6L22.7 9.3"/></svg></button>
+    </div>
+
+    <div class="split" id="aSplit">
+      <button id="aAll" class="primary main" title="Gerade drehen, Grösse und Ausrichten für die oben gewählten Seiten">Automatisch alles</button><button id="aMore" class="primary more" aria-haspopup="menu" aria-expanded="false" title="Einzelnen Schritt für die oben gewählten Seiten">▾</button>
+      <div class="menu" id="aMenu" role="menu" hidden>
+        <button id="aRot" role="menuitem">Gerade drehen</button>
+        <button id="aScale" role="menuitem" title="Gleiche Grösse für die gewählten Seiten, sodass nichts über den Rand ragt">Grösse</button>
+        <button id="aAlign" role="menuitem">Ausrichten</button>
+      </div>
+    </div>
+    <div class="split" id="rSplit">
+      <button id="rAll" class="main" title="Drehung, Grösse und Ausrichtung der oben gewählten Seiten zurücksetzen">Zurücksetzen alles</button><button id="rMore" class="more" aria-haspopup="menu" aria-expanded="false" title="Einzelnen Teil der oben gewählten Seiten zurücksetzen">▾</button>
+      <div class="menu" id="rMenu" role="menu" hidden>
+        <button data-reset="rot" role="menuitem" title="Feindrehung und 90°-Drehung">Drehung</button>
+        <button data-reset="size" role="menuitem" title="Grösse und Höhe zusätzlich">Grösse</button>
+        <button data-reset="pos" role="menuitem" title="Verschiebung">Ausrichtung</button>
+      </div>
+    </div>
+
+
+    <h3>Export</h3>
+    <div class="row">
+      <select id="eMode" aria-label="Exportmodus">
+        <option value="auto" title="Volle Auflösung; PNG bei PNG-, BMP- und GIF-Bildern, sonst JPEG 95 %">Wie Quelle</option>
+        <option value="png" title="Volle Auflösung, immer PNG">Verlustfrei (PNG)</option>
+        <option value="small">Verkleinert</option>
+      </select></div>
+    <div class="row" id="eSmall" hidden><label>Auflösung</label>
+      <select id="eDpi"><option>100</option><option>150</option><option selected>200</option><option>300</option></select></div>
+    <div class="row" id="eSmallQ" hidden><label>JPEG-Qualität</label>
+      <select id="eQ"><option value="0.6">60 %</option><option value="0.75" selected>75 %</option><option value="0.85">85 %</option></select></div>
+    <div class="row btns"><button id="bExport" class="primary" disabled>Als A4-PDF speichern</button></div>
+    <div id="status"></div>
+  </aside>
+</div>
+
+<div id="busy" role="status" aria-live="polite"><div><div class="spin"></div><div id="busyMsg">Lade …</div><div class="bar" id="busyBar" hidden><i id="busyFill"></i></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const rad = d => d * Math.PI / 180;
+const A4W = 210, A4H = 297;
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const pages = [];
+let cur = -1;                 // aktive Seite (Index)
+let selSet = new Set();       // markierte Seiten (Seitenobjekte)
+let anchor = 0;               // Ankerseite für Shift-Auswahl
+let rectMode = false, rubber = null, selRect = null;   // weisse Rechtecke (selRect = Ebene)
+// Werkzeugleiste: mode = 'split' | 'cut' | 'place' | null; clip = ausgeschnittenes, noch nicht fertig eingefügtes Stück
+let mode = null, clip = null, placing = null, splitY = 0;
+
+function setStatus(t) { $('status').textContent = t; if (busy) $('busyMsg').textContent = t; }
+
+// Während des Imports ist die ganze Oberfläche gesperrt (Overlay + inert)
+let busy = false;
+function setBusy(on, msg = '') {
+  busy = on;
+  $('main').inert = on;
+  $('busy').classList.toggle('on', on);
+  $('busyMsg').textContent = msg;
+  setProgress(null);
+  document.body.style.cursor = on ? 'progress' : '';
+}
+// Fortschritt 0..1 als Balken; null blendet ihn aus
+function setProgress(f) {
+  $('busyBar').hidden = f == null;
+  if (f != null) $('busyFill').style.width = (Math.max(0, Math.min(1, f)) * 100) + '%';
+}
+
+/* ---------- Laden ---------- */
+// Die Canvas-Bilder sind nur Vorschau und Analyse. Der Export lädt die Originaldaten (p.src) in voller Auflösung neu.
+const PREV_LONG = 2200;
+
+function makePage(c, name, src, an) {
+  // layers: in Reihenfolge gezeichnet: weisse Rechtecke {t:'rect', poly} und eingefügte Stücke {t:'piece', …}
+  const p = { name, src, prev: c, rot: 0, q: 0, dx: 0, dy: 0, k: 1, sy: 0, m: MARGIN0, layers: [], aspect: c.height / c.width, ink: null, thumb: null };
+  if (an) Object.assign(p, an); else analyze(p);
+  pages.push(p);
+  return p;
+}
+
+async function addImage(f) {
+  const bytes = await f.arrayBuffer();
+  const bmp = await createImageBitmap(new Blob([bytes]));
+  const s = Math.min(1, PREV_LONG / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close && bmp.close();
+  makePage(c, f.name, { kind: 'img', bytes });
+}
+
+// Seiten werden auf mehrere pdf.js-Worker verteilt (je einer pro Dokumentkopie), so viele wie sinnvoll:
+// höchstens Kerne − 1, höchstens 8. Übernommen werden die Seiten in ihrer Reihenfolge.
+// Promise, das von aussen erfüllt wird (Seiten fertig in beliebiger Reihenfolge, übernommen in Reihenfolge)
+const deferred = () => { let res, rej; const pr = new Promise((a, b) => { res = a; rej = b; }); return { pr, res, rej }; };
+let anaPool = null;
+// Vorschau als ImageBitmap an einen Worker; dort verkleinern, auslesen und analysieren (braucht OffscreenCanvas)
+async function analyzeInWorker(c) {
+  if (typeof OffscreenCanvas === 'undefined') { const { d, w, h } = analyzeInput({ prev: c }); return analyzePixels(d, w, h); }
+  if (!anaPool) {
+    const src = [shadowBands, analyzePixels].map(String).join(';') +
+      ';onmessage = e => { const { id, bmp, w, h } = e.data, oc = new OffscreenCanvas(w, h), x = oc.getContext("2d", { willReadFrequently: true });' +
+      ' x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(bmp, 0, 0, w, h); bmp.close();' +
+      ' const r = analyzePixels(x.getImageData(0, 0, w, h).data, w, h); postMessage({ id, r }, [r.ink.buffer]); };';
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    const n = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 2) - 1));
+    anaPool = { ws: Array.from({ length: n }, () => new Worker(url)), next: 0, id: 0, wait: new Map() };
+    anaPool.ws.forEach(wk => wk.onmessage = e => { const f = anaPool.wait.get(e.data.id); anaPool.wait.delete(e.data.id); f(e.data.r); });
+  }
+  const P = anaPool, id = ++P.id, wk = P.ws[P.next++ % P.ws.length];
+  const sc = Math.min(1, 1500 / c.width), w = Math.max(1, Math.round(c.width * sc)), h = Math.max(1, Math.round(c.height * sc));
+  const bmp = await createImageBitmap(c);
+  return new Promise(res => { P.wait.set(id, res); wk.postMessage({ id, bmp, w, h }, [bmp]); });
+}
+// Bild-Wörterbücher im PDF lesen (unkomprimierter Text, Bilder sind nie in Objektströmen); gilt für die ganze Datei.
+// Viel schneller als pdf.js-Operatorlisten, die jedes Bild dekodieren.
+// imgs = Bildgrössen [Breite, Höhe] (für die Scan-Auflösung), bilevel = alle Bilder schwarz-weiss (1 Bit pro Pixel, z. B. CCITT/JBIG2)
+function pdfImageInfo(bytes) {
+  const s = new TextDecoder('latin1').decode(bytes), re = /\/Subtype\s*\/Image/g;
+  let m, n = 0, bw = 0;
+  const imgs = [];
+  while ((m = re.exec(s))) {
+    const a = s.lastIndexOf('obj', m.index), b = s.indexOf('stream', m.index);
+    const dict = s.slice(a < 0 ? Math.max(0, m.index - 2000) : a, b < 0 ? m.index + 2000 : b);
+    const w = /\/Width\s+(\d+)(?!\s+\d+\s+R)/.exec(dict);
+    const h = /\/Height\s+(\d+)(?!\s+\d+\s+R)/.exec(dict);
+    if (w && h) imgs.push([+w[1], +h[1]]);
+    n++;
+    if (/\/BitsPerComponent\s+1\b/.test(dict) || /\/ImageMask\s+true/.test(dict)) bw++;
+  }
+  return { imgs, bilevel: n > 0 && bw === n };
+}
+async function addPdf(f) {
+  if (!window.pdfjsLib) throw new Error('pdf.js konnte nicht geladen werden (Internet?)');
+  const bytes = await f.arrayBuffer();
+  const open = () => pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;   // eigener Worker pro Dokument
+  const first = await open(), n = first.numPages, { imgs, bilevel } = pdfImageInfo(bytes);
+  const k = Math.max(1, Math.min(n, 8, (navigator.hardwareConcurrency || 2) - 1));
+  const docs = [first, ...await Promise.all(Array.from({ length: k - 1 }, open))];
+  const done = Array.from({ length: n }, deferred);
+  let next = 0, rendered = 0;
+  const run = async doc => {
+    while (next < n) {
+      const i = next++;
+      try {
+        const pg = await doc.getPage(i + 1);
+        const v1 = pg.getViewport({ scale: 1 });
+        const vp = pg.getViewport({ scale: PREV_LONG / Math.max(v1.width, v1.height) });
+        const c = document.createElement('canvas');
+        c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        const x = c.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        await pg.render({ canvasContext: x, viewport: vp }).promise;
+        pg.cleanup();
+        const an = await analyzeInWorker(c);
+        setStatus(`${f.name}: ${++rendered}/${n} Seiten gelesen …`);
+        done[i].res({ c, an });
+      } catch (e) { done[i].rej(e); }
+    }
+  };
+  const pool = Promise.all(docs.map(run));
+  try {
+    for (let i = 0; i < n; i++) {   // Seiten in ihrer Reihenfolge übernehmen
+      const { c, an } = await done[i].pr;
+      makePage(c, `${f.name} S.${i + 1}`, { kind: 'pdf', bytes, index: i, imgs, bilevel }, an);
+    }
+  } finally {
+    await pool.catch(() => {});
+    docs.forEach(d => d.destroy());
+  }
+}
+
+// opt.at = Einfügestelle (Standard: ans Ende), opt.replace = bestehende Seiten ersetzen (erst wenn etwas geladen ist)
+async function addFiles(list, opt = {}) {
+  if (busy) { setStatus('Bitte warten, der aktuelle Import läuft noch.'); return; }
+  const coll = new Intl.Collator(undefined, { numeric: true });
+  const files = [...list].sort((a, b) => coll.compare(a.name, b.name));
+  const first = pages.length;
+  let at = pages.length;
+  setBusy(true, 'Lade Dateien …');
+  try {
+    for (const f of files) {
+      try {
+        if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) await addPdf(f);
+        else if (f.type.startsWith('image/') || /\.(jpe?g|png|webp|bmp|gif)$/i.test(f.name)) await addImage(f);
+        else setStatus('Nicht unterstützt: ' + f.name);
+      } catch (e) { console.error(e); setStatus('Fehler bei ' + f.name + ': ' + e.message); }
+    }
+    const added = pages.splice(first);   // neu geladene Seiten an die gewünschte Stelle setzen
+    if (added.length) {
+      if (opt.replace) {
+        pages.length = 0; mode = null; clip = null; placing = null; rubber = null; selRect = null; at = 0;
+      } else at = Math.max(0, Math.min(opt.at ?? first, pages.length));
+      pages.splice(at, 0, ...added);
+      selectOnly(at);
+      setStatus(opt.replace ? `Ersetzt: ${added.length} Seite(n) geladen.` : `${added.length} Seite(n) geladen, jetzt ${pages.length}.`);
+    }
+  } finally {
+    setBusy(false);
+    rebuildThumbs(); syncUI(); draw();
+  }
+}
+
+/* ---------- Auswahl ---------- */
+function selectOnly(i) { cur = i; selSet = new Set(pages[i] ? [pages[i]] : []); anchor = i; }
+function ensureSel() {
+  if (!pages.length) { cur = -1; selSet = new Set(); return; }
+  cur = Math.max(0, Math.min(cur, pages.length - 1));
+  selSet = new Set([...selSet].filter(p => pages.includes(p)));
+  if (!selSet.size) selSet.add(pages[cur]);
+  if (!selSet.has(pages[cur])) cur = pages.indexOf([...selSet][0]);
+}
+// Klick auf Seite i (Liste oder Ansicht): Shift = Bereich, Strg/Cmd = hinzufügen/abwählen
+function clickPage(i, e, fromView) {
+  const p = pages[i]; if (!p) return false;
+  if (e.shiftKey) {
+    const a = Math.min(anchor, i), b = Math.max(anchor, i);
+    selSet = new Set(pages.slice(a, b + 1)); cur = i;
+  } else if (e.ctrlKey || e.metaKey) {
+    if (selSet.has(p) && selSet.size > 1) {
+      selSet.delete(p);
+      if (cur === i) cur = pages.indexOf(pages.find(q => selSet.has(q)));
+    } else { selSet.add(p); cur = i; }
+    anchor = i;
+  } else if (fromView && selSet.has(p) && selSet.size > 1) {
+    cur = i;   // Mehrfachauswahl bleibt beim Ziehen in der Ansicht erhalten
+  } else { selectOnly(i); }
+  selRect = null;
+  syncUI(); draw();
+  return !(e.shiftKey || e.ctrlKey || e.metaKey);
+}
+
+// Seiten einer Gruppe: Seitenzahl zählt ab 1 in Listenreihenfolge
+function targetsFor(sel) {
+  if (sel === 'sel') { const t = pages.filter(p => selSet.has(p)); return t.length ? t : (pages[cur] ? [pages[cur]] : []); }
+  return pages.filter((_, i) => sel === 'all' || (sel === 'odd' ? i % 2 === 0 : i % 2 === 1));
+}
+
+/* ---------- Geometrie ---------- */
+// Jede Seite hat ihre eigene Grösse (p.k) und Höhe zusätzlich (p.sy, %); ausgeschnittene Stücke tragen
+// die beim Ausschneiden eingefrorenen Werte im Schnappschuss
+function factors(p) {
+  const k = p.k, sy = 1 + (p.sy || 0) / 100, odd = p.q % 180 !== 0;
+  // Die Höhenstreckung gilt für die Seite; bei 90°/270° liegt sie auf der Bildbreite
+  return odd
+    ? { fx: A4W * k * sy / p.aspect, fy: A4W * k }
+    : { fx: A4W * k, fy: A4W * k * sy * p.aspect };
+}
+
+// Bildkoordinaten -> Seite: Verschiebung, Drehung (grob + fein), Skalierung in Bildachsen
+function setPageTransform(ctx, p, ppm, img) {
+  const W = A4W * ppm, H = A4H * ppm, odd = p.q % 180 !== 0;
+  // Nach der Drehung bestimmt die waagrechte Seitenausdehnung den Grundmassstab (bei 90°/270° die Bildhöhe)
+  const k = p.k, sy = 1 + (p.sy || 0) / 100, base = A4W * ppm / (odd ? img.height : img.width);
+  ctx.translate(W / 2 + p.dx * ppm, H / 2 + p.dy * ppm);
+  ctx.rotate(rad(p.rot + p.q));
+  ctx.scale(base * k * (odd ? sy : 1), base * k * (odd ? 1 : sy));
+}
+
+// Punkt (u,v) in Bildkoordinaten (0..1) innerhalb eines konvexen Vierecks?
+function inPoly(r, u, v) {
+  let pos = false, neg = false;
+  for (let i = 0; i < 4; i++) {
+    const a = r[i], b = r[(i + 1) % 4], c = (b[0] - a[0]) * (v - a[1]) - (b[1] - a[1]) * (u - a[0]);
+    if (c > 0) pos = true; else if (c < 0) neg = true;
+  }
+  return !(pos && neg);
+}
+// Seitenpunkt (mm relativ zur Seitenmitte) -> Bildkoordinaten (0..1)
+function mmToUV(p, X, Y) {
+  X -= p.dx; Y -= p.dy;
+  const a = -rad(p.rot + p.q), c = Math.cos(a), s = Math.sin(a), { fx, fy } = factors(p);
+  return [0.5 + (X * c - Y * s) / fx, 0.5 + (X * s + Y * c) / fy];
+}
+
+// imgOf(q) liefert das Bild zu einer Seite oder einem Stück: Vorschau (q.prev) oder im Export das Original
+function renderPage(ctx, p, ppm, imgOf = q => q.prev) {
+  const W = A4W * ppm, H = A4H * ppm;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  renderContent(ctx, p, ppm, imgOf);
+  ctx.restore();
+  // Alles ausserhalb des Rands weiss machen (entfernt Scan-Schatten, gilt auch im Export)
+  const m = margin(p) * ppm;
+  if (m > 0) {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, W, m); ctx.fillRect(0, H - m, W, m);
+    ctx.fillRect(0, 0, m, H); ctx.fillRect(W - m, 0, m, H);
+    ctx.restore();
+  }
+}
+// Rand pro Seite (mm); alles ausserhalb wird weiss
+const MARGIN0 = 12, margin = p => p && p.m != null ? p.m : MARGIN0;
+
+// Scan und Ebenen einer Seite zeichnen; der Kontext steht im Seitenursprung (Pixel). Rekursiv für Stücke.
+function renderContent(ctx, p, ppm, imgOf) {
+  const img = imgOf(p);
+  ctx.save(); setPageTransform(ctx, p, ppm, img);
+  ctx.drawImage(img, -img.width / 2, -img.height / 2);
+  ctx.restore();
+  for (const l of p.layers) {
+    if (l.t === 'rect') {   // weisses Rechteck in Bildkoordinaten, wandert mit dem Inhalt
+      ctx.save(); setPageTransform(ctx, p, ppm, img);
+      ctx.fillStyle = '#fff'; ctx.beginPath();
+      l.poly.forEach(([u, v], i) => { const x = (u - .5) * img.width, y = (v - .5) * img.height; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    } else if (l.t === 'piece') {   // eingefügtes Stück: Ausschnitt der eingefrorenen Ursprungsseite, verschoben
+      const c = l.clip, x = (c.x0 + A4W / 2) * ppm, y = (c.y0 + A4H / 2) * ppm, w = (c.x1 - c.x0) * ppm, h = (c.y1 - c.y0) * ppm;
+      ctx.save(); ctx.translate((l.ox + p.dx) * ppm, (l.oy + p.dy) * ppm);
+      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      ctx.fillStyle = '#fff'; ctx.fillRect(x, y, w, h);
+      renderContent(ctx, l.snap, ppm, imgOf);
+      ctx.restore();
+    }
+  }
+}
+const rectLayers = p => p.layers.filter(l => l.t === 'rect');
+// Seitenbereich (mm rel. Seitenmitte) -> weisses Rechteck in Bildkoordinaten dieser Seite
+const rectFromMm = (p, x0, y0, x1, y1) => ({ t: 'rect', poly: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([X, Y]) => mmToUV(p, X, Y)) });
+const cloneLayer = l => l.t === 'rect' ? { t: 'rect', poly: l.poly.map(pt => [...pt]) } : { ...l };
+
+/* ---------- Analyse ---------- */
+// Analyse in zwei Teilen: Pixel der Vorschau holen (braucht Canvas, Hauptthread) und rechnen (reine Funktion,
+// läuft beim PDF-Laden in Web-Workern parallel)
+function analyzeInput(p) {
+  const c = p.prev, sc = Math.min(1, 1500 / c.width);
+  const w = Math.max(1, Math.round(c.width * sc)), h = Math.max(1, Math.round(c.height * sc));
+  const t = document.createElement('canvas'); t.width = w; t.height = h;
+  const x = t.getContext('2d', { willReadFrequently: true });
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+  x.drawImage(c, 0, 0, w, h);
+  return { d: x.getImageData(0, 0, w, h).data, w, h };
+}
+function analyze(p) { const { d, w, h } = analyzeInput(p); Object.assign(p, analyzePixels(d, w, h)); }
+function analyzePixels(d, w, h) {
+  const g = new Uint8Array(w * h), hist = new Uint32Array(256);
+  for (let i = 0; i < w * h; i++) {
+    const v = (d[4 * i] * 0.299 + d[4 * i + 1] * 0.587 + d[4 * i + 2] * 0.114) | 0;
+    g[i] = v; hist[v]++;
+  }
+  const tot = w * h; let sum = 0;
+  for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let wB = 0, sB = 0, best = -1, thr = 128;
+  for (let i = 0; i < 256; i++) {
+    wB += hist[i]; if (!wB) continue;
+    const wF = tot - wB; if (!wF) break;
+    sB += i * hist[i];
+    const mB = sB / wB, mF = (sum - sB) / wF, bw = wB * wF * (mB - mF) * (mB - mF);
+    if (bw > best) { best = bw; thr = i; }
+  }
+  // Tintenmaske; Scan-Schatten (breite, durchgehend dunkle Bänder) werden entfernt.
+  // Inhalt, der den Bildrand berührt (abgeschnittene Notenzeilen), bleibt erhalten.
+  const mk = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) mk[i] = g[i] <= thr ? 1 : 0;
+  const sh = shadowBands(mk, null, w, h, Math.max(3, Math.round(w * 1.5 / 210)));
+  for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (sh.col[xx] || sh.row[yy]) mk[yy * w + xx] = 0;
+  const shadow = { col: sh.col, row: sh.row, w, h };   // für measure(): Schatten liegen parallel zum Scanrand
+  const mx = Math.round(w * 0.01), my = Math.round(h * 0.01);
+  let n = 0;
+  for (let yy = my; yy < h - my; yy++) for (let xx = mx; xx < w - mx; xx++) if (mk[yy * w + xx] === 1) n++;
+  const stride = Math.max(1, Math.floor(n / 150000));
+  const pts = new Float32Array(2 * Math.ceil(n / stride) + 2);
+  let k = 0, c2 = 0;
+  for (let yy = my; yy < h - my; yy++) for (let xx = mx; xx < w - mx; xx++) {
+    if (mk[yy * w + xx] === 1 && (c2++ % stride) === 0) { pts[k++] = (xx + .5) / w; pts[k++] = (yy + .5) / h; }
+  }
+  return { shadow, ink: pts.slice(0, k) };
+}
+
+// Tintenpunkte in mm relativ zur Seitenmitte (Seitendrehung q angewendet, feine Drehung noch nicht)
+function inkMm(p) {
+  const { fx, fy } = factors(p), rects = rectLayers(p).map(l => l.poly);
+  const all = p.ink.length / 2;
+  const X = new Float32Array(all), Y = new Float32Array(all);
+  const [qc, qs] = { 0: [1, 0], 90: [0, 1], 180: [-1, 0], 270: [0, -1] }[p.q];
+  let n = 0;
+  for (let i = 0; i < all; i++) {
+    const u = p.ink[2 * i], v = p.ink[2 * i + 1];
+    if (rects.length && rects.some(r => inPoly(r, u, v))) continue;   // verdeckte Stellen zählen nicht
+    const x0 = (u - .5) * fx, y0 = (v - .5) * fy;
+    X[n] = x0 * qc - y0 * qs; Y[n] = x0 * qs + y0 * qc; n++;
+  }
+  return { X: X.subarray(0, n), Y: Y.subarray(0, n), n };
+}
+
+function detectAngle(p) {
+  const { X, Y, n } = inkMm(p);
+  if (n < 300) return 0;
+  const bin = 0.25, off = 600, nb = Math.ceil(1200 / bin);
+  const hh = new Uint32Array(nb);
+  const score = deg => {
+    const s = Math.sin(rad(deg)), c = Math.cos(rad(deg));
+    hh.fill(0);
+    for (let i = 0; i < n; i++) { const j = ((X[i] * s + Y[i] * c + off) / bin) | 0; if (j >= 0 && j < nb) hh[j]++; }
+    let sc = 0; for (let j = 0; j < nb; j++) sc += hh[j] * hh[j];
+    return sc;
+  };
+  let bestA = 0, bestS = -1;
+  for (let a = -3; a <= 3.0001; a += 0.1) { const s = score(a); if (s > bestS) { bestS = s; bestA = a; } }
+  const c0 = bestA;
+  for (let a = c0 - 0.1; a <= c0 + 0.1001; a += 0.01) { const s = score(a); if (s > bestS) { bestS = s; bestA = a; } }
+  return Math.max(-3, Math.min(3, Math.round(bestA * 100) / 100));
+}
+
+// Scan-Schatten: Spalten bzw. Zeilen, die überwiegend dunkel sind, und zwar über eine Breite von
+// mindestens minRun Pixeln. Notenlinien, Taktstriche und Hälse sind dünn und fallen nicht darunter.
+function shadowBands(mk, inside, w, h, minRun, ratio = 0.4) {
+  const cd = new Uint32Array(w), ci = new Uint32Array(w), rd = new Uint32Array(h), ri = new Uint32Array(h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (inside && !inside[i]) continue;
+    ci[x]++; ri[y]++; if (mk[i]) { cd[x]++; rd[y]++; }
+  }
+  const bands = (dk, inn, n) => {
+    const f = new Uint8Array(n); let s = -1;
+    for (let k = 0; k <= n; k++) {
+      const on = k < n && inn[k] > 0 && dk[k] > ratio * inn[k];
+      if (on && s < 0) s = k;
+      if (!on && s >= 0) { if (k - s >= minRun) f.fill(1, s, k); s = -1; }
+    }
+    return f;
+  };
+  return { col: bands(cd, ci, w), row: bands(rd, ri, h) };
+}
+const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+
+// Inhalts-Rahmen (mm rel. Seitenmitte, bei dx=dy=0, Drehung angewendet) über die Notenzeilen:
+// 1. Seite gedreht rastern, 2. Notenlinien finden (lange, dünne waagrechte Läufe, je 5 im gleichen Abstand),
+// 3. von den Notenzeilen aus angrenzende Tinte dazunehmen (Titel, Text, Hilfslinien, Klammern).
+// Nichts wird abgeschnitten: Notenlinien bis an den Scanrand zählen ganz. Ohne Notenzeilen: alle Tinte.
+function measure(p) {
+  if (p.src.kind === 'blank') return null;
+  const img = p.prev, { fx, fy } = factors(p), a = rad(p.rot + p.q);
+  const ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a));
+  const bw = fx * ca + fy * sa, bh = fx * sa + fy * ca;   // gedrehter Scan, mm
+  const r = 1500 / bw;                                   // Pixel pro mm im Analyseraster
+  const W = Math.max(1, Math.round(bw * r)), H = Math.max(1, Math.round(bh * r));
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d', { willReadFrequently: true });
+  x.translate(W / 2, H / 2); x.rotate(a); x.scale(fx * r / img.width, fy * r / img.height);
+  x.drawImage(img, -img.width / 2, -img.height / 2);
+  // Scan-Schatten (im ungedrehten Scan erkannt) und weisse Rechtecke ausblenden, nur auf dem Scan
+  x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#fff';
+  const S = p.shadow;
+  if (S) {
+    const sx = img.width / S.w, sy = img.height / S.h;
+    const runs = (f, cb) => { let s = -1; for (let k = 0; k <= f.length; k++) { const on = k < f.length && f[k]; if (on && s < 0) s = k; if (!on && s >= 0) { cb(s, k); s = -1; } } };
+    runs(S.col, (a0, a1) => x.fillRect(a0 * sx - img.width / 2, -img.height / 2, (a1 - a0) * sx, img.height));
+    runs(S.row, (a0, a1) => x.fillRect(-img.width / 2, a0 * sy - img.height / 2, img.width, (a1 - a0) * sy));
+  }
+  for (const l of rectLayers(p)) {
+    x.beginPath();
+    l.poly.forEach(([u, v], i) => { const X = (u - .5) * img.width, Y = (v - .5) * img.height; i ? x.lineTo(X, Y) : x.moveTo(X, Y); });
+    x.closePath(); x.fill();
+  }
+  const d = x.getImageData(0, 0, W, H).data, N = W * H;
+  const inside = new Uint8Array(N), gray = new Uint8Array(N), hist = new Uint32Array(256);
+  for (let i = 0; i < N; i++) {
+    if (d[4 * i + 3] < 128) continue;
+    inside[i] = 1;
+    const v = (d[4 * i] * 0.299 + d[4 * i + 1] * 0.587 + d[4 * i + 2] * 0.114) | 0;
+    gray[i] = v; hist[v]++;
+  }
+  // Otsu-Schwelle über den Scan
+  let tot = 0, sum = 0; for (let i = 0; i < 256; i++) { tot += hist[i]; sum += i * hist[i]; }
+  let wB = 0, sB = 0, best = -1, thr = 128;
+  for (let i = 0; i < 256; i++) {
+    wB += hist[i]; if (!wB) continue;
+    const wF = tot - wB; if (!wF) break;
+    sB += i * hist[i];
+    const mB = sB / wB, mF = (sum - sB) / wF, b = wB * wF * (mB - mF) * (mB - mF);
+    if (b > best) { best = b; thr = i; }
+  }
+  const ink = new Uint8Array(N);
+  let nInk = 0;
+  for (let i = 0; i < N; i++) if (inside[i] && gray[i] <= thr) { ink[i] = 1; nInk++; }
+  if (nInk < N * 0.0005) return null;   // praktisch leer
+  const sh = shadowBands(ink, inside, W, H, Math.round(1.5 * r));
+  const rowIn = new Uint32Array(H);
+  for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+    const i = y * W + xx;
+    if (inside[i]) rowIn[y]++;
+    if (ink[i] && (sh.col[xx] || sh.row[y])) ink[i] = 0;
+  }
+
+  // Notenlinien-Kandidaten: pro Zeile der längste dunkle Lauf (kleine Lücken erlaubt)
+  const gapTol = Math.max(2, Math.round(W * 0.006));
+  const cs = new Int32Array(H).fill(-1), ce = new Int32Array(H);
+  for (let y = 0; y < H; y++) {
+    let s = -1, last = -1, bs = -1, be = -1;
+    for (let xx = 0; xx < W; xx++) {
+      if (!ink[y * W + xx]) continue;
+      if (s < 0 || xx - last > gapTol) s = xx;
+      last = xx;
+      if (last - s > be - bs) { bs = s; be = last; }
+    }
+    if (bs >= 0 && be - bs + 1 >= 0.25 * rowIn[y]) { cs[y] = bs; ce[y] = be; }
+  }
+  // benachbarte Kandidatenzeilen zu Linien zusammenfassen; dicke Balken sind keine Notenlinien
+  const maxThick = Math.max(3, Math.round(0.8 * r)), lines = [];
+  for (let y = 0; y < H; y++) {
+    if (cs[y] < 0) continue;
+    let y1 = y, s = cs[y], e = ce[y];
+    while (y1 + 1 < H && (cs[y1 + 1] >= 0 || (y1 + 2 < H && cs[y1 + 2] >= 0 && cs[y1 + 1] < 0))) {
+      y1++; if (cs[y1] >= 0) { s = Math.min(s, cs[y1]); e = Math.max(e, ce[y1]); }
+    }
+    if (y1 - y + 1 <= maxThick) lines.push({ y: (y + y1) / 2, s, e });
+    y = y1;
+  }
+  // Notenzeilen: 5 Linien mit gleichmässigem Abstand
+  const staves = [], minD = 0.8 * r, maxD = 5 * r;
+  for (let i = 0; i + 4 < lines.length;) {
+    const L5 = lines.slice(i, i + 5), gaps = [1, 2, 3, 4].map(j => L5[j].y - L5[j - 1].y), md = median(gaps);
+    if (md >= minD && md <= maxD && gaps.every(g => Math.abs(g - md) <= 0.25 * md + 1)) {
+      staves.push({ top: L5[0].y, bot: L5[4].y, s: Math.min(...L5.map(l => l.s)), e: Math.max(...L5.map(l => l.e)), d: md });
+      i += 5;
+    } else i++;
+  }
+
+  let X0, X1, Y0, Y1;
+  const rowCnt = (x0, x1) => { const c = new Uint32Array(H); for (let y = 0; y < H; y++) for (let xx = x0; xx <= x1; xx++) c[y] += ink[y * W + xx]; return c; };
+  const colCnt = (y0, y1) => { const c = new Uint32Array(W); for (let y = y0; y <= y1; y++) for (let xx = 0; xx < W; xx++) c[xx] += ink[y * W + xx]; return c; };
+  // von [lo, hi] aus wachsen, solange die Lücke zur nächsten Tinte höchstens gap ist
+  const grow = (cnt, lo, hi, gap, minC) => {
+    let l = lo, g = 0; for (let k = lo - 1; k >= 0; k--) { if (cnt[k] >= minC) { l = k; g = 0; } else if (++g > gap) break; }
+    let h2 = hi; g = 0; for (let k = hi + 1; k < cnt.length; k++) { if (cnt[k] >= minC) { h2 = k; g = 0; } else if (++g > gap) break; }
+    return [l, h2];
+  };
+  if (staves.length) {
+    const dS = median(staves.map(s => s.d));
+    X0 = Math.min(...staves.map(s => s.s)); X1 = Math.max(...staves.map(s => s.e));
+    Y0 = Math.floor(Math.min(...staves.map(s => s.top))); Y1 = Math.ceil(Math.max(...staves.map(s => s.bot)));
+    // Lücken bis 15 Linienabstände nach oben/unten (Titel, Komponist, Liedtext), 4 seitlich (Klammern, Namen);
+    // eine Zeile/Spalte zählt erst ab ca. 0,8 mm Tinte, damit einzelne Staubpunkte nichts aufblähen
+    const minC = Math.max(4, Math.ceil(0.8 * r));
+    [Y0, Y1] = grow(rowCnt(X0, X1), Y0, Y1, Math.round(15 * dS), minC);
+    [X0, X1] = grow(colCnt(Y0, Y1), X0, X1, Math.round(4 * dS), minC);
+  } else {
+    // keine Notenzeilen erkannt: alle Tinte (ohne Schatten), einzelne Staubpunkte zählen nicht
+    const rc = rowCnt(0, W - 1), cc = colCnt(0, H - 1);
+    Y0 = rc.findIndex(c => c >= 3); Y1 = H - 1 - [...rc].reverse().findIndex(c => c >= 3);
+    X0 = cc.findIndex(c => c >= 3); X1 = W - 1 - [...cc].reverse().findIndex(c => c >= 3);
+    if (Y0 < 0 || X0 < 0) return null;
+  }
+  return { L: X0 / r - bw / 2, R: (X1 + 1) / r - bw / 2, T: Y0 / r - bh / 2, B: (Y1 + 1) / r - bh / 2, staves: staves.length };
+}
+
+// Fortschritt der Automatik: zählt Seitenschritte; zeigt Schritt, Seite x/n, Balken und geschätzte Restzeit
+let prog = null;
+const fmtDur = ms => { const t = Math.ceil(ms / 1000); return t < 60 ? `${t} s` : `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')} s`; };
+// Gewicht je Schritt (gemessen): Gerade drehen ist schneller als Messen
+const W_ROT = 0.65;
+async function progStep(label, i, n, w = 1) {
+  if (!prog) return;
+  prog.done += w;
+  const now = performance.now();
+  if (now - prog.last < 80 && prog.done < prog.total - 1e-6) return;   // höchstens ~12 Anzeigen pro Sekunde
+  prog.last = now;
+  const el = now - prog.t0, rest = el / prog.done * (prog.total - prog.done);
+  $('busyMsg').textContent = `${label}: Seite ${i}/${n}` + (el > 1500 && rest > 500 ? ` · noch ca. ${fmtDur(rest)}` : '');
+  setProgress(prog.done / prog.total);
+  await new Promise(r => setTimeout(r));
+}
+
+async function autoRotate(list) {
+  for (let i = 0; i < list.length; i++) { list[i].rot = detectAngle(list[i]); await progStep('Gerade drehen', i + 1, list.length, W_ROT); }
+}
+
+// Grösse: die Seiten der Liste messen; die breiteste und die höchste bestimmen einen gemeinsamen Faktor,
+// sodass keine davon über den Rand ragt. Keine Streckung (Höhe zusätzlich = 0). Übrige Seiten bleiben.
+async function autoScale(list = pages) {
+  if (!list.length) return;
+  const sv = list.map(p => [p.k, p.sy]);
+  list.forEach(p => { p.k = 1; p.sy = 0; });
+  let maxW = 0, maxH = 0;
+  for (let i = 0; i < list.length; i++) {
+    const b = measure(list[i]);
+    if (b) { maxW = Math.max(maxW, b.R - b.L); maxH = Math.max(maxH, b.B - b.T); }
+    await progStep('Grösse messen', i + 1, list.length);
+  }
+  if (!maxW || !maxH) { list.forEach((p, i) => { [p.k, p.sy] = sv[i]; }); return; }
+  // bei verschiedenen Rändern zählt der grösste, damit alle Seiten passen
+  const m = Math.max(...list.map(margin)), s = Math.min((A4W - 2 * m) / maxW, (A4H - 2 * m) / maxH);
+  list.forEach(p => { p.k = Math.floor(s * 10000) / 10000; });
+}
+
+async function autoAlign(list) {
+  for (let i = 0; i < list.length; i++) {   // immer zentriert
+    const p = list[i], b = measure(p);
+    if (b) { p.dx = -(b.L + b.R) / 2; p.dy = -(b.T + b.B) / 2; }
+    await progStep('Ausrichten', i + 1, list.length);
+  }
+}
+
+
+/* ---------- Anzeige ---------- */
+// Ansichten: immer Doppelseite. Seite 1 rechts, 2 links, 3 rechts, …; links von Seite 1 bleibt leer.
+const views = [{ cv: $('cvL') }, { cv: $('cvR') }];
+function viewIdxs() {
+  const s = Math.floor((cur + 1) / 2);
+  return [2 * s - 1, 2 * s];
+}
+
+let raf = 0;
+function draw() {
+  updateTools();
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(() => {
+    const idxs = viewIdxs();
+    views.forEach((v, vi) => {
+      const cv = v.cv, ctx = cv.getContext('2d'), idx = idxs[vi], p = pages[idx];
+      cv.classList.toggle('empty', !p);
+      cv.classList.toggle('cur', !!p && idx === cur);
+      cv.classList.toggle('sel', !!p && idx !== cur && selSet.has(p));
+      cv.classList.toggle('blocked', !!p && !mode && !moveAllows(idx));
+      if (!p) { ctx.clearRect(0, 0, cv.width, cv.height); return; }
+      const ppm = cv.width / A4W;
+      renderPage(ctx, p, ppm);
+      if (rectMode) {   // Rechtecke als Umriss zeigen (ausgewähltes rot), plus das gerade aufgezogene
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+        setPageTransform(ctx, p, ppm, p.prev);
+        const M = ctx.getTransform(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.setLineDash([5, 3]); ctx.lineWidth = 1.5;
+        for (const l of rectLayers(p)) {
+          ctx.strokeStyle = l === selRect ? 'rgba(220,40,40,.95)' : 'rgba(30,110,255,.9)';
+          ctx.beginPath();
+          l.poly.forEach(([u, w], i) => {
+            const x = (u - .5) * p.prev.width, y = (w - .5) * p.prev.height;
+            const X = M.a * x + M.c * y + M.e, Y = M.b * x + M.d * y + M.f;
+            i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+          });
+          ctx.closePath(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      const lw = Math.max(1.5, cv.width / 400);
+      if (rubber && rubber.v === vi) {   // gerade aufgezogener Rahmen (weisses Rechteck oder Ausschneiden)
+        ctx.save(); ctx.setLineDash([5, 3]); ctx.lineWidth = lw;
+        ctx.strokeStyle = rubber.cut ? 'rgba(220,40,40,.95)' : 'rgba(30,110,255,.9)';
+        ctx.strokeRect((rubber.X0 + A4W / 2) * ppm, (rubber.Y0 + A4H / 2) * ppm, (rubber.X1 - rubber.X0) * ppm, (rubber.Y1 - rubber.Y0) * ppm);
+        ctx.restore();
+      }
+      if (mode === 'split' && idx === cur) {   // Teilungsstrich über die ganze Breite
+        const y = (splitY + A4H / 2) * ppm;
+        ctx.save(); ctx.fillStyle = 'rgba(220,40,40,.95)';
+        ctx.fillRect(0, y - lw, A4W * ppm, 2 * lw);
+        ctx.restore();
+      }
+      if (mode === 'place' && placing && placing.host === p) {   // Rahmen um das Stück, das gerade platziert wird
+        const c = placing.piece.clip, ox = placing.piece.ox + p.dx, oy = placing.piece.oy + p.dy;
+        ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = lw; ctx.strokeStyle = 'rgba(30,110,255,.95)';
+        ctx.strokeRect((c.x0 + ox + A4W / 2) * ppm, (c.y0 + oy + A4H / 2) * ppm, (c.x1 - c.x0) * ppm, (c.y1 - c.y0) * ppm);
+        ctx.restore();
+      }
+      const m = margin(p) * ppm;
+      if (m > 0) {   // Randbereich als Rahmen anzeigen
+        ctx.save(); ctx.strokeStyle = 'rgba(220,40,40,.85)'; ctx.lineWidth = 1; ctx.setLineDash([6, 4]);
+        ctx.strokeRect(m + .5, m + .5, A4W * ppm - 2 * m - 1, A4H * ppm - 2 * m - 1); ctx.restore();
+      }
+      if (gridTemp && idx === cur) {
+        ctx.save(); ctx.lineWidth = 1;
+        for (let mm = 0; mm <= A4W; mm += 5) {
+          ctx.strokeStyle = mm % 25 === 0 ? 'rgba(0,120,255,.35)' : 'rgba(0,120,255,.15)';
+          ctx.beginPath(); ctx.moveTo(Math.round(mm * ppm) + .5, 0); ctx.lineTo(Math.round(mm * ppm) + .5, A4H * ppm); ctx.stroke();
+        }
+        for (let mm = 0; mm <= A4H; mm += 5) {
+          ctx.strokeStyle = mm % 25 === 0 ? 'rgba(0,120,255,.35)' : 'rgba(0,120,255,.15)';
+          ctx.beginPath(); ctx.moveTo(0, Math.round(mm * ppm) + .5); ctx.lineTo(A4W * ppm, Math.round(mm * ppm) + .5); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    });
+    // Miniaturen der sichtbaren und markierten Seiten nachziehen
+    new Set([...selSet, ...idxs.map(i => pages[i]).filter(Boolean)]).forEach(drawThumb);
+  });
+}
+
+function fitCanvas() {
+  const st = $('stage'), rw = $('rotWrap'), gap = 14;
+  const availW = st.clientWidth - 24, availH = st.clientHeight - rw.offsetHeight - $('tools').offsetHeight - 24 - 20;
+  const perW = (availW - gap) / 2;
+  const w = Math.max(80, Math.min(perW, availH * A4W / A4H)), h = w * A4H / A4W;
+  const dpr = window.devicePixelRatio || 1;
+  views.forEach(v => {
+    v.cv.style.width = w + 'px'; v.cv.style.height = h + 'px';
+    v.cv.width = Math.round(w * dpr); v.cv.height = Math.round(h * dpr);
+  });
+  rw.style.width = (2 * w + gap) + 'px';
+  draw();
+}
+
+function drawThumb(p) {
+  if (!p || !p.thumb) return;
+  renderPage(p.thumb.getContext('2d'), p, p.thumb.width / A4W);
+}
+let thumbTimer = 0;
+function drawAllThumbs() { clearTimeout(thumbTimer); thumbTimer = setTimeout(() => pages.forEach(drawThumb), 120); }
+
+function rebuildThumbs() {
+  const box = $('thumbs'); box.innerHTML = '';
+  // Links oben (Platz von «Seite 0», Seite 1 steht rechts): markierte Seiten auf einmal entfernen
+  const sp = document.createElement('div'); sp.className = 'tspacer';
+  const del = document.createElement('button'); del.textContent = '✕'; del.disabled = !pages.length;
+  del.title = 'Alle markierten Seiten entfernen (Strg/Cmd- oder Shift-Klick markiert mehrere)';
+  del.onclick = () => { if (cur >= 0) removePages(targetsFor('sel')); };
+  sp.append(del);
+  box.append(sp);
+  pages.forEach((p, i) => {
+    const d = document.createElement('div'); d.className = 'thumb';
+    const c = document.createElement('canvas'); c.width = 210 * 0.7; c.height = 297 * 0.7;
+    p.thumb = c; p.thumbEl = d;
+    const s = document.createElement('span'); s.textContent = i + 1;
+    const x = document.createElement('button'); x.className = 'tdel'; x.textContent = '✕'; x.title = 'Diese Seite entfernen';
+    x.onclick = e => { e.stopPropagation(); removePages([p]); };
+    const a = document.createElement('button'); a.className = 'tadd'; a.textContent = '+'; a.title = 'Leere Seite davor einfügen';
+    a.onclick = e => {
+      e.stopPropagation();
+      const at = pages.indexOf(p);
+      pages.splice(at, 0, blankPage());
+      selectOnly(at);   // die neue leere Seite ist aktiv, z. B. zum Einfügen
+      rebuildThumbs(); syncUI(); draw();
+      setStatus(`Leere Seite vor Seite ${at + 2} eingefügt.`);
+    };
+    d.append(c, s, a, x);
+    d.onclick = e => clickPage(pages.indexOf(p), e, false);
+    // Drag and Drop zum Umsortieren
+    d.draggable = true;
+    d.ondragstart = e => {
+      if (!selSet.has(p)) selectOnly(pages.indexOf(p));
+      dragPage = p; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'seite');
+      markSel(); d.classList.add('dragging');
+    };
+    d.ondragend = () => { dragPage = null; d.classList.remove('dragging'); document.querySelectorAll('.thumb[data-drop]').forEach(t => delete t.dataset.drop); };
+    d.ondragover = e => {
+      if (!dragPage) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+      const r = d.getBoundingClientRect();
+      d.dataset.drop = e.clientY > r.top + r.height / 2 ? 'after' : 'before';
+    };
+    d.ondragleave = () => { delete d.dataset.drop; };
+    d.ondrop = e => {
+      if (!dragPage) return;
+      e.preventDefault(); e.stopPropagation();
+      const after = d.dataset.drop === 'after';
+      delete d.dataset.drop;
+      movePages(dragPage, pages.indexOf(p), after);
+    };
+    box.append(d);
+    drawThumb(p);
+  });
+  markSel();
+}
+let dragPage = null;   // gerade in der Miniaturenliste gezogene Seite
+// Seiten (lead, und bei Mehrfachauswahl alle markierten) vor/nach die Zielseite setzen
+function movePages(lead, target, after) {
+  const moving = selSet.has(lead) && selSet.size > 1 ? pages.filter(p => selSet.has(p)) : [lead];
+  const tp = pages[target];
+  if (!tp || moving.includes(tp)) return;
+  const rest = pages.filter(p => !moving.includes(p));
+  rest.splice(rest.indexOf(tp) + (after ? 1 : 0), 0, ...moving);
+  pages.length = 0; pages.push(...rest);
+  cur = pages.indexOf(lead);
+  rebuildThumbs(); syncUI(); draw();
+  setStatus(`${moving.length} Seite(n) verschoben.`);
+}
+// Seiten entfernen; die Auswahl springt auf die Seite an der Stelle der ersten entfernten
+function removePages(list) {
+  if (!list.length) return;
+  if (clip && list.includes(clip.origin)) { setStatus('Diese Seite enthält den ausgeschnittenen Bereich. Erst «Einfügen» oder «Abbrechen».'); return; }
+  const del = new Set(list), first = pages.findIndex(p => del.has(p));
+  for (let i = pages.length - 1; i >= 0; i--) if (del.has(pages[i])) pages.splice(i, 1);
+  selectOnly(Math.max(0, Math.min(first, pages.length - 1)));
+  if (!pages.length) { cur = -1; selSet = new Set(); }
+  ensureSel(); rebuildThumbs(); syncUI(); draw();
+  setStatus(`${list.length} Seite(n) entfernt.`);
+}
+function markSel() {
+  pages.forEach((p, i) => {
+    if (!p.thumbEl) return;
+    p.thumbEl.classList.toggle('sel', selSet.has(p));
+    p.thumbEl.classList.toggle('cur', i === cur);
+  });
+  const el = pages[cur] && pages[cur].thumbEl; if (el) el.scrollIntoView({ block: 'nearest' });
+}
+
+function syncUI() {
+  $('empty').style.display = pages.length ? 'none' : 'flex';
+  syncMove();
+  updateTools();
+  const sv = pages[cur] ? -pages[cur].rot : 0;
+  $('rot').value = sv;
+  $('rotVal').textContent = (Math.abs(sv) < 0.005 ? 0 : sv).toFixed(2).replace('.', ',') + '°';
+  // Grösse / Höhe der gewählten Seitengruppe; verschiedene Werte: leeres Feld mit «gemischt»
+  const t = targetsFor(pageGroup());
+  [['gScale', p => Math.round(p.k * 10000) / 100], ['gSty', p => Math.round((p.sy || 0) * 100) / 100], ['mR', margin]].forEach(([id, f]) => {
+    const el = $(id); if (document.activeElement === el) return;
+    const vs = [...new Set(t.map(f))];
+    el.value = vs.length === 1 ? vs[0] : '';
+    el.placeholder = vs.length > 1 ? 'gemischt' : '';
+  });
+  markSel();
+}
+
+/* ---------- Interaktion ---------- */
+// Raster erscheint nur beim Verstellen des Winkels
+let gridTemp = false, gridHeld = false, gridTimer = 0;
+function bumpGrid() {
+  gridTemp = true; clearTimeout(gridTimer);
+  gridTimer = setTimeout(() => { if (gridHeld) return bumpGrid(); gridTemp = false; draw(); }, 1200);
+}
+$('rot').addEventListener('pointerdown', () => { gridHeld = true; });
+window.addEventListener('pointerup', () => { if (gridHeld) { gridHeld = false; bumpGrid(); } });
+$('mR').addEventListener('input', e => {
+  const v = parseFloat(e.target.value); if (!isFinite(v) || v < 0) return;
+  targetsFor(pageGroup()).forEach(p => { p.m = v; });
+  draw(); drawAllThumbs();
+});
+
+const clampRot = v => Math.max(-3, Math.min(3, Math.round(v * 100) / 100));
+// Die aktive Seite erhält den Wert; weitere markierte Seiten werden um dieselbe Differenz gedreht
+function setRot(v) {
+  const p = pages[cur]; if (!p) return;
+  bumpGrid();
+  const nv = clampRot(v), d = nv - p.rot;
+  targetsFor('sel').forEach(t => { t.rot = t === p ? nv : clampRot(t.rot + d); });
+  syncUI(); draw();
+}
+// Reglerwert = -Drehwinkel: Regler nach rechts dreht gegen den Uhrzeigersinn
+$('rot').oninput = e => setRot(-parseFloat(e.target.value));
+$('rM').onclick = () => pages[cur] && setRot(pages[cur].rot + 0.05);
+$('rP').onclick = () => pages[cur] && setRot(pages[cur].rot - 0.05);
+$('rReset').onclick = () => { targetsFor('sel').forEach(t => { t.rot = 0; }); syncUI(); draw(); };
+
+// nach der Wahl Fokus weg, damit die Pfeiltasten wieder den Inhalt verschieben
+$('dSel').onchange = e => { e.target.blur(); syncUI(); draw(); };
+// Seite 1, 3, 5 … hat Index 0, 2, 4 … und steht in der Doppelseite rechts
+const moveAllows = i => { const v = $('dSel').value; return v === 'odd' ? i % 2 === 0 : v === 'even' ? i % 2 === 1 : true; };
+// Ungerade/Gerade nur anbieten, wenn die Doppelseite eine solche Seite hat; dann ist diese die aktive
+function syncMove() {
+  const sel = $('dSel'), [l, r] = viewIdxs(), has = { odd: !!pages[r], even: !!pages[l] };
+  sel.querySelector('[value=odd]').disabled = !has.odd;
+  sel.querySelector('[value=even]').disabled = !has.even;
+  const v = sel.value;
+  if ((v === 'odd' || v === 'even') && !has[v]) sel.value = 'sel';
+  else if (v === 'odd' && cur !== r) selectOnly(r);
+  else if (v === 'even' && cur !== l) selectOnly(l);
+}
+function shift(ddx, ddy) {
+  const sel = $('dSel').value;
+  targetsFor(sel).forEach(p => { p.dx += ddx; p.dy += ddy; });
+  draw(); if (sel !== 'sel') drawAllThumbs();
+}
+// «Seiten anpassen»: Umschalter wählt die Gruppe (bleibt stehen), Drehen relativ in 90°-Schritten
+const pageGroup = () => { const b = document.querySelector('#pSeg .on'); return b ? b.dataset.g : 'all'; };
+$('pSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setSeg($('pSeg'), b); syncUI(); } });
+document.querySelectorAll('[data-dq]').forEach(b => b.onclick = () => {
+  const d = +b.dataset.dq;
+  targetsFor(pageGroup()).forEach(p => { p.q = ((p.q + d) % 360 + 360) % 360; });
+  syncUI(); draw(); drawAllThumbs();
+});
+$('gScale').addEventListener('input', e => {
+  const v = parseFloat(e.target.value); if (!isFinite(v) || v < 10) return;
+  targetsFor(pageGroup()).forEach(p => { p.k = v / 100; });
+  draw(); drawAllThumbs();
+});
+$('gSty').addEventListener('input', e => {   // darf negativ sein
+  const v = parseFloat(e.target.value); if (!isFinite(v) || v <= -90) return;
+  targetsFor(pageGroup()).forEach(p => { p.sy = v; });
+  draw(); drawAllThumbs();
+});
+['gScale', 'gSty', 'mR'].forEach(id => $(id).addEventListener('change', () => syncUI()));
+
+// Maus auf einer der beiden Seiten: verschieben oder (im Rechteck-Modus) Rechteck aufziehen
+let drag = null;
+const toMm = (e, cv) => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * A4W - A4W / 2, (e.clientY - b.top) / b.height * A4H - A4H / 2]; };
+views.forEach((v, vi) => {
+  const cv = v.cv;
+  cv.addEventListener('pointerdown', e => {
+    const idx = viewIdxs()[vi], p = pages[idx]; if (!p) return;
+    if (mode) {   // Teilen / Ausschneiden / Einfügen wirken nur auf der aktiven Seite
+      if (idx !== cur) return;
+      const [X, Y] = toMm(e, cv);
+      if (mode === 'place') {   // nur Ziehen auf dem Stück verschiebt es, daneben passiert nichts
+        const { piece, host } = placing, c = piece.clip, ox = piece.ox + host.dx, oy = piece.oy + host.dy;
+        if (X < c.x0 + ox || X > c.x1 + ox || Y < c.y0 + oy || Y > c.y1 + oy) return;
+        drag = { mode: 'piece', x: e.clientX, y: e.clientY, cv }; cv.classList.add('drag');
+      } else if (mode === 'split') {
+        splitY = clampY(Y); drag = { mode: 'split', cv }; draw();
+      } else {
+        rubber = { v: vi, p, X0: X, Y0: Y, X1: X, Y1: Y, cut: true };
+      }
+      cv.setPointerCapture(e.pointerId);
+      return;
+    }
+    if (!moveAllows(idx)) return;   // Verschieben auf Ungerade/Gerade: die andere Seite ist nicht wählbar
+    const plain = clickPage(idx, e, true);   // wählt die angeklickte Seite aus
+    if (!plain) return;
+    cv.setPointerCapture(e.pointerId);
+    if (rectMode) { const [X, Y] = toMm(e, cv); rubber = { v: vi, p, X0: X, Y0: Y, X1: X, Y1: Y }; return; }
+    drag = { x: e.clientX, y: e.clientY, cv }; cv.classList.add('drag');
+  });
+  cv.addEventListener('pointermove', e => {
+    if (rubber && rubber.v === vi) { [rubber.X1, rubber.Y1] = toMm(e, cv); draw(); return; }
+    if (!drag || drag.cv !== cv) return;
+    if (drag.mode === 'split') { splitY = clampY(toMm(e, cv)[1]); draw(); return; }
+    const mm = cv.clientWidth / A4W, ddx = (e.clientX - drag.x) / mm, ddy = (e.clientY - drag.y) / mm;
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.mode === 'piece') { placing.piece.ox += ddx; placing.piece.oy += ddy; draw(); return; }
+    shift(ddx, ddy);
+  });
+  const end = () => {
+    if (rubber && rubber.v === vi) { if (rubber.cut) finishCut(); else finishRect(); }
+    if (drag && drag.cv === cv) drag = null;
+    cv.classList.remove('drag');
+  };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+});
+
+function finishRect() {
+  const r = rubber, p = r.p; rubber = null;
+  const x0 = Math.min(r.X0, r.X1), x1 = Math.max(r.X0, r.X1), y0 = Math.min(r.Y0, r.Y1), y1 = Math.max(r.Y0, r.Y1);
+  if (x1 - x0 < 1.5 && y1 - y0 < 1.5) {          // nur geklickt: Rechteck darunter auswählen
+    const [u, v] = mmToUV(p, r.X1, r.Y1);
+    selRect = null; rectLayers(p).forEach(l => { if (inPoly(l.poly, u, v)) selRect = l; });
+  } else {
+    selRect = rectFromMm(p, x0, y0, x1, y1);
+    p.layers.push(selRect);
+  }
+  draw(); drawAllThumbs();
+}
+function delRect() {   // ausgewähltes Rechteck, sonst das zuletzt gezogene (aktive Seite)
+  const p = pages[cur]; if (!p) return;
+  const rl = rectLayers(p); if (!rl.length) return;
+  const l = rl.includes(selRect) ? selRect : rl[rl.length - 1];
+  p.layers.splice(p.layers.indexOf(l), 1); selRect = null;
+  draw(); drawAllThumbs();
+}
+
+/* ---------- Werkzeugleiste: Teilen, Ausschneiden, Einfügen ---------- */
+const clampY = Y => Math.max(-A4H / 2, Math.min(A4H / 2, Y));
+function clonePage(p, name) {
+  return { ...p, name, thumb: null, thumbEl: null, layers: p.layers.map(cloneLayer) };
+}
+// Eingefrorene Kopie einer Seite als Quelle für ein ausgeschnittenes Stück (inkl. globaler Werte)
+function snapshotOf(p) {
+  return { src: p.src, prev: p.prev, rot: p.rot, q: p.q, dx: p.dx, dy: p.dy, k: p.k, sy: p.sy || 0, aspect: p.aspect,
+           layers: p.layers.map(cloneLayer) };
+}
+
+function updateTools() {
+  const has = !!pages[cur], free = has && !mode && !clip;
+  $('tSplitPrep').disabled = !free;
+  $('tSplitDo').disabled = mode !== 'split';
+  $('tCut').disabled = !free;
+  $('tPaste').disabled = !(has && !mode && clip);
+  $('tPasteDone').disabled = mode !== 'place';
+  $('tCancel').disabled = !(mode || clip);
+  $('tDup').disabled = !free;
+  $('dSel').disabled = !!mode;
+  $('tRect').disabled = !has || !!mode;
+  $('tRectDel').disabled = !(has && rectMode && !mode && rectLayers(pages[cur]).length);
+  // Während Teilen, Ausschneiden-Ziehen und Platzieren ist alles andere gesperrt
+  const locked = !!mode;
+  $('left').inert = locked; $('right').inert = locked; $('rotWrap').inert = locked;
+  $('bExport').disabled = !pages.length || !!clip;
+  const cursor = { split: 'ns-resize', cut: 'crosshair', place: 'move' }[mode] || (rectMode ? 'crosshair' : '');
+  views.forEach(v => { v.cv.style.cursor = cursor; });
+}
+const toolsDone = msg => { if (msg) setStatus(msg); syncUI(); draw(); drawAllThumbs(); };
+
+$('tSplitPrep').onclick = () => {
+  if (!pages[cur]) return;
+  mode = 'split'; splitY = 0; rectMode && $('tRect').click();
+  toolsDone('Strich auf die gewünschte Höhe ziehen, dann «Teilen ausführen».');
+};
+$('tSplitDo').onclick = () => {
+  const S = pages[cur]; if (mode !== 'split' || !S) return;
+  const D = clonePage(S, S.name + ' (Teil 2)');
+  S.layers.push(rectFromMm(S, -A4W, splitY, A4W, A4H));    // erste Seite: unterhalb weiss
+  D.layers.push(rectFromMm(D, -A4W, -A4H, A4W, splitY));   // zweite Seite: oberhalb weiss
+  pages.splice(cur + 1, 0, D);
+  mode = null;
+  rebuildThumbs();
+  toolsDone(`Seite ${cur + 1} geteilt.`);
+};
+$('tCut').onclick = () => {
+  if (!pages[cur] || clip) return;
+  mode = 'cut'; rectMode && $('tRect').click();
+  toolsDone('Bereich auf der aktiven Seite aufziehen.');
+};
+function finishCut() {
+  const r = rubber, S = r.p; rubber = null;
+  const x0 = Math.min(r.X0, r.X1), x1 = Math.max(r.X0, r.X1), y0 = Math.min(r.Y0, r.Y1), y1 = Math.max(r.Y0, r.Y1);
+  if (x1 - x0 < 2 || y1 - y0 < 2) { draw(); return; }   // zu klein: weiter im Ausschneiden-Modus
+  const snap = snapshotOf(S);                           // vor dem Weissmachen einfrieren
+  const cover = rectFromMm(S, x0, y0, x1, y1);
+  S.layers.push(cover);
+  clip = { snap, clip: { x0, y0, x1, y1 }, origin: S, cover };
+  mode = null;
+  toolsDone('Ausgeschnitten. Zielseite wählen und «Einfügen» klicken, oder «Abbrechen».');
+}
+$('tPaste').onclick = () => {
+  const host = pages[cur]; if (!host || !clip || mode) return;
+  // erscheint an derselben Stelle wie auf der Ursprungsseite
+  const piece = { t: 'piece', snap: clip.snap, clip: clip.clip, ox: -host.dx, oy: -host.dy };
+  host.layers.push(piece);
+  placing = { host, piece }; mode = 'place';
+  toolsDone('Stück an die richtige Stelle ziehen, dann «Einfügen abschliessen».');
+};
+$('tPasteDone').onclick = () => {
+  if (mode !== 'place') return;
+  mode = null; placing = null; clip = null;
+  toolsDone('Eingefügt.');
+};
+$('tCancel').onclick = () => {
+  if (mode === 'place') { const L = placing.host.layers, i = L.indexOf(placing.piece); if (i >= 0) L.splice(i, 1); placing = null; }
+  if (clip && (mode === 'place' || !mode)) {   // Stück zurück auf die Ursprungsseite
+    const L = clip.origin.layers, i = L.indexOf(clip.cover); if (i >= 0) L.splice(i, 1);
+    clip = null;
+  }
+  mode = null; rubber = null;
+  toolsDone('Abgebrochen.');
+};
+$('tRect').onclick = () => {
+  rectMode = !rectMode; if (!rectMode) selRect = null;
+  $('tRect').classList.toggle('primary', rectMode);
+  $('tRect').setAttribute('aria-pressed', rectMode);
+  updateTools();
+  draw();
+};
+$('tRectDel').onclick = delRect;
+
+document.addEventListener('keydown', e => {
+  if (busy || mode) return;
+  if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type !== 'checkbox' && document.activeElement.type !== 'range') return;
+  if (rectMode && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); delRect(); return; }
+  const st = e.shiftKey ? 1 : 0.2;
+  const m = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+  if (m && pages[cur]) { e.preventDefault(); shift(m[0], m[1]); }
+});
+
+
+// Automatik sperrt die Oberfläche (Overlay) und zeigt den Fortschritt; steps = Durchgänge über die Seiten
+const autoGroup = pageGroup;
+const autoList = g => g === 'all' ? pages : targetsFor(g);
+const runAuto = (steps, fn) => async () => {
+  if (!pages.length || busy) return;
+  const g = autoGroup(), t = autoList(g); if (!t.length) return;
+  setBusy(true, 'Automatik läuft …');
+  prog = { total: steps * t.length, done: 0, t0: performance.now(), last: 0 }; setProgress(0);
+  await new Promise(r => setTimeout(r, 30));
+  try { await fn(t, g); } finally { prog = null; setBusy(false); syncUI(); draw(); drawAllThumbs(); }
+};
+$('aAll').onclick = runAuto(W_ROT + 2, async (t, g) => {
+  await autoRotate(t); await autoScale(t); await autoAlign(t);
+  setStatus(`Automatik angewendet: ${GROUP[g]} (${t.length}).`);
+});
+$('aRot').onclick = runAuto(W_ROT, async (t, g) => { await autoRotate(t); setStatus(`Gerade gedreht: ${GROUP[g]} (${t.length}).`); });
+$('aScale').onclick = runAuto(1, async (t, g) => { await autoScale(t); setStatus(`Grösse bestimmt: ${GROUP[g]} (${t.length}).`); });
+$('aAlign').onclick = runAuto(1, async (t, g) => { await autoAlign(t); setStatus(`Ausgerichtet: ${GROUP[g]} (${t.length}).`); });
+// Split-Buttons: ▾ klappt das Menü auf (nur eines gleichzeitig); Auswahl oder Klick daneben schliesst
+const splitMenus = [];
+function setSeg(seg, btn) {
+  seg.querySelectorAll('button').forEach(b => { const on = b === btn; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+}
+document.querySelectorAll('.split').forEach(root => {
+  const more = root.querySelector('.more'), menu = root.querySelector('.menu');
+  const set = open => { menu.hidden = !open; more.setAttribute('aria-expanded', open); };
+  splitMenus.push(set);
+  more.onclick = e => { e.stopPropagation(); const open = menu.hidden; splitMenus.forEach(s => s(false)); set(open); };
+  menu.addEventListener('click', e => { if (e.target.closest('[role=menuitem]')) set(false); });
+  document.addEventListener('click', e => { if (!root.contains(e.target)) set(false); });
+});
+
+// Zurücksetzen, aufgebaut wie die Automatik (Rechtecke, Teilungen und Stücke bleiben):
+// Drehung = fein + 90°, Grösse = Grösse und Höhe zusätzlich, Ausrichtung = Verschiebung
+const GROUP = { all: 'Alle Seiten', sel: 'Markierte Seiten', odd: 'Ungerade Seiten', even: 'Gerade Seiten' };
+const WHAT = { all: 'alles', rot: 'Drehung', size: 'Grösse', pos: 'Ausrichtung' };
+function resetPages(g, what) {
+  const t = g === 'all' ? pages : targetsFor(g); if (!t.length) return;
+  const any = k => what === 'all' || what === k;
+  t.forEach(p => {
+    if (any('rot')) { p.rot = 0; p.q = 0; }
+    if (any('size')) { p.k = 1; p.sy = 0; }
+    if (any('pos')) { p.dx = 0; p.dy = 0; }
+  });
+  syncUI(); draw(); drawAllThumbs();
+  setStatus(`Zurückgesetzt: ${GROUP[g]}, ${WHAT[what]} (${t.length}).`);
+}
+$('rAll').onclick = () => resetPages(pageGroup(), 'all');
+document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => resetPages(pageGroup(), b.dataset.reset));
+
+/* ---------- Seiten verwalten ---------- */
+function blankPage() {
+  const c = document.createElement('canvas'); c.width = 420; c.height = 594;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  return { name: 'Leere Seite', src: { kind: 'blank' }, prev: c, rot: 0, q: 0, dx: 0, dy: 0, k: 1, sy: 0, m: MARGIN0, layers: [], aspect: c.height / c.width, ink: new Float32Array(0), thumb: null };
+}
+$('tDup').onclick = () => {   // nur die aktive Seite
+  const p = pages[cur]; if (!p || mode || clip) return;
+  const d = clonePage(p, p.name + ' (Kopie)');
+  pages.splice(cur + 1, 0, d);
+  selectOnly(cur + 1); selRect = null;
+  rebuildThumbs(); syncUI(); draw();
+  setStatus(`Seite ${cur} dupliziert.`);
+};
+
+/* ---------- Dateien ---------- */
+$('bOpen').onclick = () => $('file').click();
+$('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+// Dateien ziehen (das Umsortieren der Miniaturen läuft separat):
+// - in die Mitte: ersetzt alle Seiten
+// - links in die Miniaturen: einfügen an der angezeigten Stelle (vor/nach einer Seite, links oben = Anfang, unten = Ende)
+// - rechts: nichts
+const hasFiles = e => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+function fileDropTarget(e) {
+  if ($('stage').contains(e.target)) return { zone: 'stage' };
+  if (!$('left').contains(e.target)) return null;
+  const th = e.target.closest('.thumb'), p = th && pages.find(q => q.thumbEl === th);
+  if (p) { const r = th.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2; return { zone: 'left', at: pages.indexOf(p) + (after ? 1 : 0), el: th, side: after ? 'after' : 'before' }; }
+  if (!pages.length || e.target.closest('.tspacer')) return { zone: 'left', at: 0, el: pages[0] && pages[0].thumbEl, side: 'before' };
+  const last = pages[pages.length - 1]; return { zone: 'left', at: pages.length, el: last.thumbEl, side: 'after' };
+}
+function showFileDrop(t) {
+  document.body.classList.toggle('over', !!t && t.zone === 'stage');
+  $('stage').dataset.hint = pages.length ? 'Loslassen ersetzt alle Seiten' : 'Loslassen öffnet die Datei(en)';
+  document.querySelectorAll('.thumb[data-drop]').forEach(el => { if (!t || el !== t.el) delete el.dataset.drop; });
+  if (t && t.el) t.el.dataset.drop = t.side;
+}
+window.addEventListener('dragover', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  const t = busy ? null : fileDropTarget(e);
+  e.dataTransfer.dropEffect = t ? 'copy' : 'none';
+  showFileDrop(t);
+});
+window.addEventListener('dragleave', e => { if (hasFiles(e) && !e.relatedTarget) showFileDrop(null); });
+window.addEventListener('drop', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  const t = busy ? null : fileDropTarget(e);
+  showFileDrop(null);
+  if (!t || !e.dataTransfer.files.length) return;
+  addFiles(e.dataTransfer.files, t.zone === 'stage' ? { replace: true } : { at: t.at });
+});
+
+/* ---------- Export ---------- */
+$('eMode').onchange = () => { const s = $('eMode').value === 'small'; $('eSmall').hidden = !s; $('eSmallQ').hidden = !s; };
+
+// Originalquelle in voller Auflösung laden (Bild oder gerenderte PDF-Seite)
+// Verlustfreie Quelle? Nur PNG-, BMP- und GIF-Bilder (an den ersten Bytes erkannt); PDF-Scans enthalten fast immer JPEG
+function losslessSrc(s) {
+  if (s.kind !== 'img') return false;
+  const b = new Uint8Array(s.bytes, 0, Math.min(4, s.bytes.byteLength));
+  return (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) || (b[0] === 0x42 && b[1] === 0x4D) || (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46);
+}
+// «Wie Quelle»: PNG nur, wenn alle beteiligten Scans (Seite und eingefügte Stücke) verlustfrei sind
+function pageLossless(q) {
+  return (q.src.kind === 'blank' || losslessSrc(q.src)) && q.layers.every(l => l.t !== 'piece' || pageLossless(l.snap));
+}
+// «Wie Quelle»: schwarz-weiss, wenn alle beteiligten Scans schwarz-weiss sind (leere Seiten zählen nicht)
+function pageBilevel(q) {
+  const all = r => (r.src.kind === 'blank' || (r.src.kind === 'pdf' && r.src.bilevel)) && r.layers.every(l => l.t !== 'piece' || all(l.snap));
+  const any = r => r.src.kind !== 'blank' || r.layers.some(l => l.t === 'piece' && any(l.snap));
+  return all(q) && any(q);
+}
+async function loadSource(p, cache) {
+  const s = p.src;
+  if (s.kind === 'blank') return p.prev;
+  if (s.kind === 'img') return await createImageBitmap(new Blob([s.bytes]));
+  let doc = cache.get(s.bytes);
+  if (!doc) { doc = await pdfjsLib.getDocument({ data: s.bytes.slice(0) }).promise; cache.set(s.bytes, doc); }
+  const pg = await doc.getPage(s.index + 1), v1 = pg.getViewport({ scale: 1 });
+  // Scan-Auflösung nur von Bildern, die die Seite füllen (gleiches Seitenverhältnis, mind. 100 dpi);
+  // sonst (Vektor-PDF, z. B. Notensatz, mit höchstens kleinen Bildern) 300 dpi
+  const L = Math.max(v1.width, v1.height), r = v1.width / v1.height;
+  let sc = 0;
+  for (const [w, h] of s.imgs || []) {
+    const ri = w / h, k = Math.max(w, h) / L;
+    if ((Math.abs(ri / r - 1) < .12 || Math.abs(ri * r - 1) < .12) && k >= 100 / 72) sc = Math.max(sc, k);
+  }
+  if (!sc) sc = 300 / 72;
+  sc = Math.min(sc, 7000 / Math.max(v1.width, v1.height));
+  const vp = pg.getViewport({ scale: sc });
+  const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  await pg.render({ canvasContext: x, viewport: vp }).promise;
+  return c;
+}
+
+// Eine Seite für den Export rechnen: Originale laden, auf A4 zeichnen, als PNG oder JPEG kodieren.
+// null = leere Seite ohne Inhalt. cache: pdf.js-Dokumente dieses Export-Strangs (eigene Worker).
+// Zeichnen und Kodieren im Worker (OffscreenCanvas): dieselben Zeichenfunktionen wie im Hauptthread.
+// Die Seite geht schlank hinüber (ohne Vorschau, Quelldaten, DOM), die Bilder als ImageBitmap.
+function makeRenderWorker() {
+  const src = [`const A4W = ${A4W}, A4H = ${A4H}, MARGIN0 = ${MARGIN0}`, 'const rad = ' + rad, 'const margin = ' + margin,
+    setPageTransform, renderPage, renderContent].map(String).join(';') + `;
+onmessage = async e => {
+  const { id, page, bmps, ppm, type, quality, bilevel } = e.data;
+  try {
+    const W = Math.round(A4W * ppm), H = Math.round(A4H * ppm), oc = new OffscreenCanvas(W, H);
+    const ctx = oc.getContext('2d', { willReadFrequently: bilevel });
+    renderPage(ctx, page, W / A4W, q => bmps[q.img]);
+    bmps.forEach(b => b.close());
+    let buf;
+    if (bilevel) {   // 1 Bit pro Pixel (1 = weiss), Schwelle mittleres Grau, Zeilen auf Bytes aufgefüllt, zlib/Flate
+      const d = ctx.getImageData(0, 0, W, H).data, rb = (W + 7) >> 3, out = new Uint8Array(rb * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = 4 * (y * W + x);
+        if (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114 >= 128000) out[y * rb + (x >> 3)] |= 128 >> (x & 7);
+      }
+      buf = await new Response(new Blob([out]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer();
+    } else buf = await (await oc.convertToBlob({ type, quality })).arrayBuffer();
+    postMessage({ id, buf, W, H }, [buf]);
+  } catch (err) { postMessage({ id, err: String(err) }); }
+};`;
+  const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  w.wait = new Map(); w.id = 0;
+  w.onmessage = e => { const f = w.wait.get(e.data.id); w.wait.delete(e.data.id); e.data.err ? f.rej(new Error(e.data.err)) : f.res({ bytes: new Uint8Array(e.data.buf), w: e.data.W, h: e.data.H }); };
+  w.onerror = e => { e.preventDefault(); w.wait.forEach(f => f.rej(new Error('Export-Worker: ' + (e.message || 'Fehler')))); w.wait.clear(); w.broken = true; };
+  return w;
+}
+async function renderInWorker(w, p, imgs, ppm, type, quality, bilevel) {
+  const srcs = [...imgs.keys()];
+  const slim = q => ({ img: srcs.indexOf(q.src), rot: q.rot, q: q.q, dx: q.dx, dy: q.dy, k: q.k, sy: q.sy || 0, m: q.m,
+    layers: q.layers.map(l => l.t === 'rect' ? { t: 'rect', poly: l.poly } : { t: 'piece', clip: l.clip, ox: l.ox, oy: l.oy, snap: slim(l.snap) }) });
+  const bmps = await Promise.all(srcs.map(k => { const im = imgs.get(k); return im instanceof ImageBitmap ? im : createImageBitmap(im); }));
+  srcs.forEach(k => { if (k.kind === 'pdf') { const im = imgs.get(k); im.width = im.height = 1; } });   // grosse PDF-Renderings sofort freigeben
+  if (w.broken) throw new Error('Export-Worker nicht verfügbar');
+  const id = ++w.id;
+  return new Promise((res, rej) => { w.wait.set(id, { res, rej }); w.postMessage({ id, page: slim(p), bmps, ppm, type, quality, bilevel }, bmps); });
+}
+async function exportPage(p, cache, mode, dpi, qSmall, wk) {
+  if (p.src.kind === 'blank' && !p.layers.some(l => l.t === 'piece')) return null;
+  // Originale der Seite und aller eingefügten Stücke laden (rekursiv)
+  const imgs = new Map();
+  const preload = async q => {
+    if (!imgs.has(q.src)) imgs.set(q.src, await loadSource(q, cache));
+    for (const l of q.layers) if (l.t === 'piece') await preload(l.snap);
+  };
+  await preload(p);
+  // Auflösung: die feinste der beteiligten Scans (Pixel pro mm)
+  const finest = q => {
+    let m = 0;
+    if (q.src.kind !== 'blank') { const im = imgs.get(q.src), { fx, fy } = factors(q); m = Math.max(im.width / fx, im.height / fy); }
+    for (const l of q.layers) if (l.t === 'piece') m = Math.max(m, finest(l.snap));
+    return m;
+  };
+  let ppm = mode === 'small' ? dpi / 25.4 : (finest(p) || 300 / 25.4);
+  ppm = Math.min(ppm, 33); // ca. 840 dpi als Obergrenze
+  const png = mode === 'png' || (mode === 'auto' && pageLossless(p));
+  const type = png ? 'image/png' : 'image/jpeg', quality = mode === 'small' ? qSmall : 0.95;
+  const bilevel = mode === 'auto' && pageBilevel(p);   // Schwarz-Weiss-Quelle bleibt schwarz-weiss (nur mit Worker)
+  if (wk) return { png, bilevel, ...await renderInWorker(wk, p, imgs, ppm, type, quality, bilevel) };
+  const c = document.createElement('canvas'); c.width = Math.round(A4W * ppm); c.height = Math.round(A4H * ppm);
+  renderPage(c.getContext('2d'), p, c.width / A4W, q => imgs.get(q.src) || q.prev);
+  imgs.forEach(im => im.close && im.close());
+  const blob = await new Promise(r => c.toBlob(r, type, quality));
+  c.width = c.height = 1;
+  return { png, bytes: new Uint8Array(await blob.arrayBuffer()) };
+}
+// Export parallel in mehreren Strängen (höchstens 4 wegen Speicher: je Seite zwei grosse Bilder);
+// in die PDF kommen die Seiten in ihrer Reihenfolge
+$('bExport').onclick = async () => {
+  if (!pages.length || busy) return;
+  if (!window.PDFLib) { setStatus('pdf-lib konnte nicht geladen werden (Internet?)'); return; }
+  const mode = $('eMode').value, dpi = parseInt($('eDpi').value), qSmall = parseFloat($('eQ').value);
+  const list = pages.slice(), n = list.length;
+  const k = Math.max(1, Math.min(4, n, (navigator.hardwareConcurrency || 2) - 1));
+  const caches = Array.from({ length: k }, () => new Map()), done = list.map(deferred);
+  const wks = typeof OffscreenCanvas !== 'undefined' ? caches.map(makeRenderWorker) : [];
+  setBusy(true, 'Export vorbereiten …');
+  setProgress(0);
+  $('bExport').disabled = true;
+  let next = 0;
+  const run = async (cache, j) => {
+    while (next < n) { const i = next++; try { done[i].res(await exportPage(list[i], cache, mode, dpi, qSmall, wks[j])); } catch (e) { done[i].rej(e); } }
+  };
+  const pool = Promise.all(caches.map(run)), t0 = performance.now();
+  try {
+    const doc = await PDFLib.PDFDocument.create();
+    for (let i = 0; i < n; i++) {
+      const r = await done[i].pr, pg = doc.addPage([595.28, 841.89]);
+      if (r && r.bilevel) {   // 1-Bit-Bild direkt als Bild-Objekt (Flate), über die ganze Seite
+        const ref = doc.context.register(doc.context.stream(r.bytes, { Type: 'XObject', Subtype: 'Image', Width: r.w, Height: r.h,
+          ColorSpace: 'DeviceGray', BitsPerComponent: 1, Filter: 'FlateDecode' }));
+        const L = PDFLib, name = pg.node.newXObject('Im', ref);
+        pg.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(595.28, 0, 0, 841.89, 0, 0), L.drawObject(name), L.popGraphicsState());
+      } else if (r) pg.drawImage(r.png ? await doc.embedPng(r.bytes) : await doc.embedJpg(r.bytes), { x: 0, y: 0, width: 595.28, height: 841.89 });
+      const el = performance.now() - t0, rest = el / (i + 1) * (n - i - 1);
+      setProgress((i + 1) / n); setStatus(`Seite ${i + 1}/${n}` + (el > 1500 && rest > 500 ? ` · noch ca. ${fmtDur(rest)}` : ''));
+    }
+    setProgress(1); setStatus(`Speichere PDF (${n} Seiten) …`);
+    const bytes = await doc.save();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    a.download = 'noten-a4.pdf'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    setStatus(`Fertig: ${n} Seite(n), ${(bytes.length / 1048576).toFixed(1)} MB.`);
+  } catch (e) { console.error(e); setStatus('Export-Fehler: ' + e.message); }
+  finally {
+    next = n; await pool.catch(() => {});
+    caches.forEach(c => c.forEach(d => d.destroy && d.destroy()));
+    wks.forEach(w => w.terminate());
+    setBusy(false); $('bExport').disabled = false;
+  }
+};
+
+new ResizeObserver(fitCanvas).observe($('stage'));
+window.addEventListener('resize', fitCanvas);
+fitCanvas(); syncUI();
+</script>
+</body>
+</html>
