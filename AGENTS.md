@@ -56,9 +56,14 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 - Alles, was nicht öffentlich sein muss (lokale Pfade, Testdateien, rechnerspezifische Details), steht in
   **`.secrets/NOTIZEN.md`**. Zu Beginn einer Session lesen, falls entsperrt; neue private Infos dort nachführen.
 - `.secrets/` ist per git-crypt verschlüsselt im Repo (`.gitattributes`).
-- Der git-crypt-Schlüssel liegt passphrase-geschützt (age) als `git-crypt-key.age` im Repo-Root. Pro Rechner
-  einmalig `bin\secrets-unlock.cmd` bzw. `bin/secrets-unlock.sh` ausführen (Passphrase nur im eigenen
-  Terminal eingeben). Den Klartext-Schlüssel nie committen.
+- Der git-crypt-Schlüssel liegt passphrase-geschützt (age) als `git-crypt-key.age` im Repo-Root. Den
+  Klartext-Schlüssel nie committen.
+- Entsperren geschieht automatisch: Ein Claude-Code-Hook beim Sessionstart (`.claude/settings.json` →
+  `bin/secrets-check.sh`) prüft, ob der Klon entsperrt ist. Wenn nicht, öffnet er unter Windows ein eigenes
+  Fenster mit `bin\secrets-unlock.cmd`, in dem der User die Passphrase eingibt. **Die Passphrase geht nie durch
+  Claude** (nie danach fragen). Danach `.secrets/NOTIZEN.md` lesen. Fehlen `git-crypt` oder `age`, meldet der
+  Hook das (Windows: `winget install AGWA.git-crypt` und `winget install FiloSottile.age`). Ohne Windows oder
+  ohne Claude: `bin/secrets-unlock.sh` bzw. `bin\secrets-unlock.cmd` von Hand im eigenen Terminal.
 - Vor jedem Commit unter `.secrets/`: `git-crypt status` prüfen, alles dort muss `encrypted` sein.
   Verschlüsselte Dateien lassen sich nicht mergen (bei Konflikt eine Seite wählen).
 - Ist `.secrets/NOTIZEN.md` nicht lesbar (Datensalat), ist der Klon nicht entsperrt: den User fragen.
