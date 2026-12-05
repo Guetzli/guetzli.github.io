@@ -42,6 +42,7 @@
 
     // Tools in Unterordnern dieses Repos: die GitHub-API kennt sie nicht, darum hier von Hand eintragen
     const LOCAL = [
+      { name: "OevAbfahrtsanzeige1", description: "ÖV-Abfahrtsanzeige: nächste Abfahrten an Haltestellen (Daten von transport.opendata.ch)" },
       { name: "pdf-layout", description: "PDF-Seiten neu gestalten: gerade drehen, Grösse angleichen, ausrichten, Ränder säubern, Ausschnitte verschieben, als A4-PDF speichern" },
     ];
 
@@ -62,7 +63,8 @@
       .then(r => { if (!r.ok) throw new Error("GitHub API: " + r.status); return r.json(); })
       .then(repos => {
         const self = repos.find(r => r.name.toLowerCase() === SELF);
-        const pages = repos.filter(r => r.has_pages && (r.topics || []).includes(TOPIC) && r.name.toLowerCase() !== SELF && !r.archived);
+        const pages = repos.filter(r => r.has_pages && (r.topics || []).includes(TOPIC) && r.name.toLowerCase() !== SELF && !r.archived
+          && !LOCAL.some(t => t.name.toLowerCase() === r.name.toLowerCase()));  // altes Repo eines übernommenen Tools nicht doppelt
         show([...pages, ...LOCAL.map(t => ({ ...t, pushed_at: self && self.pushed_at }))]);
       })
       .catch(err => {
