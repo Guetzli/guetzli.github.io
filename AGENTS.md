@@ -18,7 +18,7 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
   - `OevAbfahrtsanzeige1/` – ÖV-Abfahrtsanzeige (eine `index.html`, Daten von transport.opendata.ch).
     Bis 2026-12 eigenes Repo «OevAbfahrtsanzeige1» (Historie hier übernommen); Ordnername = alter Reponame,
     damit die Adresse gleich bleibt.
-- Solange ein altes Repo mit gleichem Namen noch Pages hat, liefert GitHub dessen Seite statt des Unterordners aus.
+- Hat ein eigenes Repo mit gleichem Namen wie ein Unterordner Pages, liefert GitHub dessen Seite statt des Unterordners aus.
 - Neues Tool: Unterordner mit eigener `index.html` (und bei Bedarf `README.md`, `AGENTS.md`), Eintrag in der
   Einstiegsseite `index.html` und in der Tabelle in `README.md`.
 
@@ -47,14 +47,3 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 - Vor jedem Commit unter `.secrets/`: `git-crypt status` prüfen, alles dort muss `encrypted` sein.
   Verschlüsselte Dateien lassen sich nicht mergen (bei Konflikt eine Seite wählen).
 - Ist `.secrets/NOTIZEN.md` nicht lesbar (Datensalat), ist der Klon nicht entsperrt: den User fragen.
-
-## Laufender Umzug IoTools → pdf-layout und OevAbfahrtsanzeige1 (Stand 2026-12-05)
-1. Erledigt (lokal committet): Historie von IoTools per `git subtree` nach `pdf-layout/` übernommen, repoweite
-   Dateien (AGENTS.md, .secrets, bin, git-crypt-key.age, .gitattributes, .gitignore) in die Wurzel verschoben,
-   Einstiegsseite listet die Unterordner-Tools. Keine Weiterleitung von der alten Adresse `/IoTools/` (bewusst, nicht nötig).
-   Ebenso Repo OevAbfahrtsanzeige1 per `git subtree` nach `OevAbfahrtsanzeige1/` übernommen (gleiche Adresse).
-2. Erledigt: gepusht, https://guetzli.github.io/pdf-layout/ und die Einstiegsseite getestet.
-3. Offen: Repos IoTools und OevAbfahrtsanzeige1 auf GitHub löschen (macht der User, Settings → Danger Zone),
-   erst nach Push und Test. Danach https://guetzli.github.io/OevAbfahrtsanzeige1/ testen (kommt jetzt aus dem
-   Unterordner) und die lokalen Ordner der alten Repos entfernen.
-4. Danach diesen Abschnitt löschen.
