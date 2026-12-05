@@ -10,7 +10,9 @@ nicht in ein lokales Agenten-Memory: Der User arbeitet auf mehreren Rechnern.
 - Commit-Messages kurz, Stil «Bereich: was geändert», z. B. `Export «Wie Quelle»: …`.
 
 ## Git und Deployment
-- Direkt auf `main` committen und nach `origin` pushen, kein Branch, kein PR.
+- Direkt auf `main` committen, kein Branch, kein PR.
+- **Nicht nach jedem Commit pushen**: Änderungen erst lokal sammeln und bereinigen,
+  dann alles miteinander pushen, wenn der User dazu auffordert (jeder Push wird deployed).
 - **Jeder Push auf `main` wird sofort deployed**: GitHub Pages (Ablauf «pages build and deployment»,
   ohne eigenen Workflow im Repo) → https://guetzli.github.io/IoTools/
 - Pages lässt die Seite bis 10 Minuten im Browser zwischenspeichern: nach dem Deploy mit Ctrl+F5 neu laden.
